@@ -1,0 +1,170 @@
+/* =========================================================
+   ÉcoSentinelle IoT – Page de connexion
+   ========================================================= */
+.auth-body {
+  --g-dark: #2f6b3a;
+  --g-darker: #245a2e;
+  --g: #3f8f4f;
+  --g-soft: #e8f3ec;
+  --ink: #111827;
+  --ink-2: #4b5563;
+  --line: #d9e2dc;
+  --accent: var(--g-dark);
+  --text: var(--ink);
+  --card: #fff;
+  --soft: #f3f6f4;
+  --border: var(--line);
+  min-height: 100vh;
+  background: #e8f3ec;
+  color: var(--ink);
+}
+
+/* ---------- Fond ---------- */
+.bg { position: fixed; inset: 0; z-index: -1; background: linear-gradient(180deg, #e8f3ec 0%, #c4e0cb 55%, #9cc9a6 100%); overflow: hidden; }
+.bg .landscape { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 62%; }
+.bg.has-photo { background: url("../assets/background.jpg") center / cover no-repeat; }
+.bg.has-photo .landscape { display: none; }
+.bg.has-photo::after { content: ""; position: absolute; inset: 0; background: rgba(232, 243, 236, .25); }
+
+/* ---------- Langue ---------- */
+.lang-wrap { position: fixed; top: 16px; right: 16px; z-index: 20; }
+.lang-sel { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 12px; background: rgba(255, 255, 255, .9); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(17, 24, 39, .08); color: var(--g-dark); cursor: pointer; }
+.lang-sel .ic { width: 18px; height: 18px; }
+.lang-sel select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; font-weight: 600; font-size: 14px; color: var(--ink); cursor: pointer; padding-right: 4px; }
+.lang-sel:focus-within { outline: 2px solid var(--g); outline-offset: 2px; }
+.lang-sel select:focus { outline: none; }
+
+/* ---------- Structure ---------- */
+.auth-main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 64px 16px 24px; gap: 22px; }
+.auth-brand { text-align: center; animation: rise .5s ease both; }
+.brand-link { display: inline-flex; align-items: center; gap: 12px; }
+.brand-link img { width: 52px; height: 52px; filter: drop-shadow(0 6px 12px rgba(36, 90, 46, .25)); }
+.brand-name { font-size: 28px; font-weight: 800; letter-spacing: -.02em; color: var(--g-darker); }
+.brand-name b { font-weight: 800; color: var(--g); }
+.slogan { margin-top: 6px; font-size: 15px; font-weight: 500; color: #335e3d; }
+
+.auth-card { width: 100%; max-width: 400px; background: #fff; border-radius: 18px; padding: 22px 24px 24px; box-shadow: 0 2px 6px rgba(17, 24, 39, .05), 0 22px 48px rgba(36, 90, 46, .18); animation: rise .5s .08s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.demo-note { margin-top: 14px; font-size: 12px; color: #6b7c70; text-align: center; }
+.legal { margin-top: auto; font-size: 12.5px; color: #335e3d; text-align: center; }
+
+/* ---------- Onglets ---------- */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin-bottom: 20px; border-radius: 14px; background: #eef2ef; }
+.tab { height: 44px; border-radius: 10px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); transition: background .25s, color .25s, box-shadow .25s; }
+.tab:hover:not(.active) { color: var(--ink); background: #e3e9e5; }
+.tab.active { background: linear-gradient(135deg, #2f6b3a, #245a2e); color: #fff; font-weight: 700; box-shadow: 0 6px 16px rgba(36, 90, 46, .3); }
+.tab:focus-visible { outline: 2px solid var(--g); outline-offset: 2px; }
+
+/* ---------- Vues (fondu) ---------- */
+.auth-view { display: none; }
+.auth-view.active { display: block; animation: fade .3s ease both; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.auth-view h1 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+.auth-view .sub { margin: 4px 0 18px; font-size: 14px; color: var(--ink-2); }
+
+/* ---------- Champs ---------- */
+.field { margin-bottom: 14px; }
+.field label { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.input { position: relative; display: flex; align-items: center; height: 46px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.input > .ic { position: absolute; left: 13px; width: 19px; height: 19px; color: #6b7c70; pointer-events: none; }
+.input input { flex: 1; min-width: 0; height: 100%; padding: 0 12px 0 42px; border: 0; background: transparent; border-radius: 12px; font-size: 15px; color: var(--ink); }
+.input input::placeholder { color: #9aa6a0; }
+.input input:focus { outline: none; }
+.input:focus-within { border-color: var(--g); box-shadow: 0 0 0 4px rgba(63, 143, 79, .16); }
+.input:focus-within > .ic { color: var(--g); }
+.input.invalid { border-color: #dc2626; }
+.input.invalid:focus-within { box-shadow: 0 0 0 4px rgba(220, 38, 38, .14); }
+.input.valid { border-color: #7fb98b; }
+.toggle-pass { display: grid; place-items: center; width: 42px; height: 42px; margin-right: 2px; border-radius: 10px; color: #6b7c70; }
+.toggle-pass:hover { color: var(--g-dark); background: var(--g-soft); }
+.toggle-pass .ic { width: 19px; height: 19px; }
+.field-err { min-height: 0; margin-top: 5px; font-size: 12.5px; color: #dc2626; }
+.field-err:empty { display: none; }
+.form-err, .form-ok { margin: 4px 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 500; }
+.form-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.form-err:empty { display: none; }
+.form-ok { background: var(--g-soft); color: var(--g-darker); border: 1px solid #b9dcc2; }
+
+/* ---------- Ligne « Rester connecté / Mot de passe oublié » ---------- */
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 2px 0 16px; }
+.row-end { display: flex; justify-content: flex-end; margin: -4px 0 14px; }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); cursor: pointer; min-height: 32px; }
+.check input { width: 17px; height: 17px; accent-color: var(--g-dark); cursor: pointer; }
+.link { font-size: 13.5px; font-weight: 600; color: var(--g-dark); }
+.link:hover { color: var(--g); text-decoration: underline; }
+
+/* ---------- Boutons ---------- */
+.btn { height: 46px; border-radius: 12px; font-size: 15px; }
+.btn-block { width: 100%; }
+.btn-primary { background: linear-gradient(135deg, #2f6b3a, #245a2e); color: #fff; box-shadow: 0 6px 16px rgba(36, 90, 46, .28); }
+.btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 10px 22px rgba(36, 90, 46, .32); }
+.btn-primary:active { transform: none; }
+.btn-ghost { background: #fff; border: 1.5px solid var(--line); color: var(--ink); box-shadow: none; }
+.btn-ghost:hover { background: var(--soft); transform: translateY(-1px); }
+.btn + .btn { margin-top: 10px; }
+.btn.loading { color: transparent; position: relative; }
+.btn.loading::after { position: absolute; }
+.btn.shake { animation: shake .4s ease; }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+.switch { margin-top: 18px; text-align: center; font-size: 14px; color: var(--ink-2); }
+
+/* ---------- Jauge de force ---------- */
+.strength { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.strength-bars { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.strength-bars i { height: 5px; border-radius: 3px; background: #e5ebe7; transition: background .25s; }
+.strength-label { min-width: 62px; font-size: 12.5px; font-weight: 600; text-align: right; }
+
+/* ---------- Mot de passe oublié ---------- */
+.fp-steps { display: flex; justify-content: center; gap: 8px; list-style: none; margin-bottom: 16px; }
+.fp-steps li { width: 28px; height: 5px; border-radius: 3px; background: #e5ebe7; transition: background .3s; }
+.fp-steps li.on { background: var(--g); }
+.fp-step { text-align: center; }
+.fp-step.anim { animation: fade .3s ease both; }
+.fp-step form, .fp-step .info-note { text-align: left; }
+.round-ic { display: inline-grid; place-items: center; width: 54px; height: 54px; margin-bottom: 10px; border-radius: 50%; background: var(--g-soft); color: var(--g-dark); }
+.round-ic .ic { width: 24px; height: 24px; }
+.info-note { display: flex; gap: 8px; margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; background: #f3f6f4; font-size: 12.5px; color: var(--ink-2); }
+.info-note .ic { width: 16px; height: 16px; margin-top: 1px; color: var(--g); }
+.back-link { display: inline-flex; align-items: center; gap: 6px; }
+.back-link .ic { width: 16px; height: 16px; }
+
+/* ---------- Connexion réussie ---------- */
+.success { text-align: center; padding: 18px 0 6px; }
+.check-anim { width: 78px; height: 78px; margin-bottom: 12px; }
+.check-anim circle { fill: none; stroke: var(--g); stroke-width: 3; stroke-dasharray: 151; stroke-dashoffset: 151; animation: draw .6s ease forwards; }
+.check-anim path { fill: none; stroke: var(--g); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .4s .5s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.progress { height: 6px; margin-top: 18px; border-radius: 3px; background: #e5ebe7; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3f8f4f, #245a2e); }
+#view-success.active .progress i { animation: grow 2s linear forwards; }
+@keyframes grow { to { width: 100%; } }
+
+/* ---------- Toasts (bas de l'écran) ---------- */
+.auth-body #toastWrap { top: auto; bottom: 22px; right: 50%; transform: translateX(50%); align-items: center; }
+.auth-body .toast { width: 100%; border-left-color: var(--g); }
+.auth-body .toast.ok .toast-ic { color: var(--g); }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+/* ---------- Téléphone ---------- */
+@media (max-width: 480px) {
+  .auth-main { padding: 70px 0 16px; gap: 16px; }
+  .auth-brand { padding: 0 16px; }
+  .brand-name { font-size: 23px; }
+  .brand-link img { width: 44px; height: 44px; }
+  .slogan { font-size: 13.5px; }
+  .auth-card { max-width: none; border-radius: 18px 18px 0 0; padding: 18px 16px 22px; }
+  .legal { padding: 0 16px; }
+  .btn, .tab, .input { min-height: 46px; }
+  .lang-wrap { top: 12px; right: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-brand, .auth-card, .auth-view.active, .fp-step.anim { animation: none !important; }
+  .btn:hover { transform: none; }
+  #view-success.active .progress i { animation: none; width: 100%; }
+  .check-anim circle, .check-anim path { animation: none; stroke-dashoffset: 0; }
+}

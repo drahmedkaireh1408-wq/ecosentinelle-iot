@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · ÉcoSentinelle IoT</title>
+<meta name="description" content="ÉcoSentinelle IoT : surveillez la température, l'humidité et la qualité de l'air en temps réel grâce à vos capteurs IoT connectés.">
+<meta name="theme-color" content="#2f6b3a">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/auth.css">
+<script>try{var l=localStorage.getItem('envimonitor_lang');if(l==='en'||l==='fr')document.documentElement.lang=l}catch(e){}</script>
+</head>
+<body class="auth-body">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+  <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 13.3-6M19 14v6M16 17h6"/></symbol>
+  <!-- Logos officiels des fournisseurs (couleurs de marque) -->
+</svg>
+
+<!-- Fond : photo assets/background.jpg si elle existe, sinon dégradé vert + paysage stylisé -->
+<div class="bg" id="bg" aria-hidden="true">
+  <svg class="landscape" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" focusable="false">
+    <path d="M0 300L140 190L250 260L400 120L540 250L650 190L800 280L960 140L1110 260L1250 180L1440 270V520H0Z" fill="#7fb98b" opacity=".55"/>
+    <path d="M400 120L372 152L390 148L402 160L416 146L430 154ZM960 140L934 170L950 166L962 178L976 164L988 171Z" fill="#f4faf5" opacity=".8"/>
+    <path d="M0 360L170 280L300 340L460 270L620 350L780 300L940 360L1120 290L1300 350L1440 310V520H0Z" fill="#5f9f6c" opacity=".7"/>
+    <path fill="#3f7d4b" opacity=".75" d="M0 410L18 360L36 410ZM30 410L50 350L70 410ZM62 410L80 365L98 410ZM92 410L112 345L132 410ZM126 410L144 362L162 410ZM156 410L176 352L196 410ZM190 410L208 366L226 410ZM220 410L240 348L260 410ZM1180 410L1198 362L1216 410ZM1210 410L1230 348L1250 410ZM1244 410L1262 366L1280 410ZM1274 410L1294 350L1314 410ZM1308 410L1326 360L1344 410ZM1338 410L1358 346L1378 410ZM1372 410L1390 364L1408 410ZM1402 410L1422 352L1442 410Z"/>
+    <path d="M0 408C240 396 480 418 720 408S1200 398 1440 408V520H0Z" fill="#8fc5c2" opacity=".75"/>
+    <g stroke="#ffffff" stroke-linecap="round" opacity=".55" stroke-width="3"><path d="M300 440h140M620 456h180M1000 438h120M180 482h90M820 492h150"/></g>
+    <path d="M0 492C220 476 460 506 720 496S1220 480 1440 494V520H0Z" fill="#4d8a5a" opacity=".6"/>
+  </svg>
+</div>
+
+<div class="lang-wrap">
+  <label class="lang-sel">
+    <svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>
+    <span class="sr-only" data-i18n="common.language">Langue</span>
+    <select id="langSel" data-lang-select>
+      <option value="fr">Français</option>
+      <option value="en">English</option>
+    </select>
+  </label>
+</div>
+
+<main class="auth-main">
+
+  <header class="auth-brand">
+    <a class="brand-link" href="index.html"><img src="assets/logo.svg" alt="" width="52" height="52"><span class="brand-name">ÉcoSentinelle <b>IoT</b></span></a>
+    <p class="slogan" data-i18n="auth.slogan">Surveillez aujourd'hui un environnement meilleur demain</p>
+  </header>
+
+  <section class="auth-card" aria-live="off">
+
+    <div class="tabs" role="tablist" id="tabs" aria-label="Authentification" data-i18n-aria-label="auth.tabs">
+      <button type="button" class="tab active" role="tab" id="tab-login" aria-selected="true" aria-controls="view-login" data-go="login" data-i18n="auth.tab.login">Connexion</button>
+      <button type="button" class="tab" role="tab" id="tab-register" aria-selected="false" aria-controls="view-register" data-go="register" tabindex="-1" data-i18n="auth.tab.register">Créer un compte</button>
+    </div>
+
+    <!-- ===== Connexion ===== -->
+    <div class="auth-view active" id="view-login" role="tabpanel" aria-labelledby="tab-login">
+      <h1 data-i18n="auth.login.title">Connexion</h1>
+      <p class="sub" data-i18n="auth.login.sub">Accédez à votre espace ÉcoSentinelle IoT</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="l-email" data-i18n="auth.field.email">Adresse e-mail</label>
+          <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><input id="l-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-describedby="l-email-err" placeholder="vous@gmail.com" data-i18n-placeholder="auth.ph.email"></div>
+          <p class="field-err" id="l-email-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="l-pass" data-i18n="auth.field.password">Mot de passe</label>
+          <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input id="l-pass" type="password" autocomplete="current-password" required aria-describedby="l-pass-err" placeholder="Votre mot de passe" data-i18n-placeholder="auth.ph.password"><button type="button" class="toggle-pass" data-target="l-pass" aria-pressed="false"></button></div>
+          <p class="field-err" id="l-pass-err" role="alert"></p>
+        </div>
+        <div class="row-between">
+          <label class="check"><input type="checkbox" id="l-remember" checked><span data-i18n="auth.login.remember">Rester connecté</span></label>
+          <a href="#forgot" data-go="forgot" class="link" data-i18n="auth.login.forgot">Mot de passe oublié ?</a>
+        </div>
+        <p class="form-ok" id="l-form-ok" role="status" hidden data-i18n="auth.login.created">Compte créé. Connectez-vous avec votre e-mail et votre mot de passe.</p>
+        <p class="form-err" id="l-form-err" role="alert"></p>
+        <div class="row-end" id="l-resend-row" hidden><a href="#" class="link" id="l-resend" data-i18n="auth.verify.resend">Saisir mon code de vérification</a></div>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="auth.login.submit">Se connecter</button>
+      </form>
+
+      <p class="switch"><span data-i18n="auth.login.noAccount">Vous n'avez pas de compte ?</span> <a href="#register" data-go="register" class="link" data-i18n="auth.login.toRegister">Créer un compte</a></p>
+    </div>
+
+    <!-- ===== Créer un compte ===== -->
+    <div class="auth-view" id="view-register" role="tabpanel" aria-labelledby="tab-register">
+      <h1 data-i18n="auth.register.title">Créer un compte</h1>
+      <p class="sub" data-i18n="auth.register.sub">Inscrivez-vous pour utiliser la plateforme</p>
+
+      <form id="registerForm" novalidate>
+        <div class="field">
+          <label for="r-name" data-i18n="auth.field.name">Nom complet</label>
+          <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><input id="r-name" type="text" autocomplete="name" required aria-describedby="r-name-err" placeholder="Prénom Nom" data-i18n-placeholder="auth.ph.name"></div>
+          <p class="field-err" id="r-name-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="r-email" data-i18n="auth.field.email">Adresse e-mail</label>
+          <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><input id="r-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-describedby="r-email-err" placeholder="vous@gmail.com" data-i18n-placeholder="auth.ph.email"></div>
+          <p class="field-err" id="r-email-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="r-pass" data-i18n="auth.field.newPassword">Nouveau mot de passe</label>
+          <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input id="r-pass" type="password" autocomplete="new-password" required minlength="8" aria-describedby="r-pass-err r-strengthLabel" placeholder="8 caractères minimum" data-i18n-placeholder="auth.ph.min8"><button type="button" class="toggle-pass" data-target="r-pass" aria-pressed="false"></button></div>
+          <div class="strength"><div class="strength-bars" id="r-strength"><i></i><i></i><i></i><i></i></div><span class="strength-label" id="r-strengthLabel" aria-live="polite"></span></div>
+          <p class="field-err" id="r-pass-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="r-pass2" data-i18n="auth.field.password2">Confirmer le mot de passe</label>
+          <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input id="r-pass2" type="password" autocomplete="new-password" required aria-describedby="r-pass2-err" placeholder="Retapez le mot de passe" data-i18n-placeholder="auth.ph.repeat"><button type="button" class="toggle-pass" data-target="r-pass2" aria-pressed="false"></button></div>
+          <p class="field-err" id="r-pass2-err" role="alert"></p>
+        </div>
+        <p class="form-err" id="r-form-err" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="auth.register.submit">Créer mon compte</button>
+      </form>
+
+      <p class="demo-note" data-i18n="auth.register.verifyNote">Un code de vérification à 6 chiffres vous sera envoyé par e-mail : il est nécessaire pour vous connecter.</p>
+      <p class="switch"><span data-i18n="auth.register.hasAccount">Vous avez déjà un compte ?</span> <a href="#login" data-go="login" class="link" data-i18n="auth.register.toLogin">Se connecter</a></p>
+    </div>
+
+    <!-- ===== Vérification de l'adresse : code à 6 chiffres reçu par e-mail (5 minutes, 5 essais) ===== -->
+    <div class="auth-view" id="view-verify">
+      <span class="round-ic ok"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span>
+      <h1 data-i18n="auth.code.title">Vérifiez votre adresse e-mail</h1>
+      <p class="sub"><span data-i18n="auth.code.sub">Saisissez le code à 6 chiffres envoyé à</span> <b id="v-email"></b></p>
+      <form id="verifyForm" novalidate>
+        <div class="field">
+          <label for="v-code" data-i18n="auth.code.label">Code de vérification</label>
+          <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input id="v-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" spellcheck="false" required aria-describedby="v-code-err" placeholder="6 chiffres" data-i18n-placeholder="auth.code.ph"></div>
+          <p class="field-err" id="v-code-err" role="alert"></p>
+        </div>
+        <p class="info-note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="auth.code.note">Le code est valable 5 minutes. Après 5 essais incorrects, il est annulé. Pensez à vérifier vos courriers indésirables.</span></p>
+        <p class="form-ok" id="v-form-ok" role="status" hidden></p>
+        <p class="form-err" id="v-form-err" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="auth.code.submit">Vérifier</button>
+      </form>
+      <button type="button" class="btn btn-ghost btn-block" id="v-resend" style="margin-top:10px" data-i18n="auth.code.resend">Renvoyer le code</button>
+      <p class="switch"><a href="#login" data-go="login" class="link back-link"><svg class="ic" aria-hidden="true"><use href="#i-arrow-l"/></svg><span data-i18n="auth.backToLogin">Retour à la connexion</span></a></p>
+    </div>
+
+    <!-- ===== Vérification de connexion (2FA) : code à 6 chiffres reçu par e-mail à CHAQUE connexion ===== -->
+    <div class="auth-view" id="view-mfa">
+      <span class="round-ic ok"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
+      <h1 data-i18n="auth.mfa.title">Vérification de connexion</h1>
+      <p class="sub"><span data-i18n="auth.mfa.sub">Pour protéger votre compte, saisissez le code à 6 chiffres envoyé à</span> <b id="m-email"></b></p>
+      <form id="mfaForm" novalidate>
+        <div class="field">
+          <label for="m-code" data-i18n="auth.mfa.label">Code de connexion</label>
+          <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input id="m-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" spellcheck="false" required aria-describedby="m-code-err" placeholder="6 chiffres" data-i18n-placeholder="auth.code.ph"></div>
+          <p class="field-err" id="m-code-err" role="alert"></p>
+        </div>
+        <p class="info-note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="auth.mfa.note">Le code est valable 5 minutes et ne peut servir qu’une fois. Après 5 essais incorrects, il est annulé. Vous n’avez rien reçu ? Vérifiez vos courriers indésirables.</span></p>
+        <p class="form-ok" id="m-form-ok" role="status" hidden></p>
+        <p class="form-err" id="m-form-err" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="auth.mfa.submit">Valider et se connecter</button>
+      </form>
+      <button type="button" class="btn btn-ghost btn-block" id="m-resend" style="margin-top:10px" data-i18n="auth.code.resend">Renvoyer le code</button>
+      <p class="switch"><a href="#login" id="m-cancel" class="link back-link"><svg class="ic" aria-hidden="true"><use href="#i-arrow-l"/></svg><span data-i18n="auth.backToLogin">Retour à la connexion</span></a></p>
+    </div>
+
+    <!-- ===== Mot de passe oublié : demande -> e-mail réel (SMTP) -> lien #reset=… -> nouveau mot de passe ===== -->
+    <div class="auth-view" id="view-forgot">
+      <ol class="fp-steps" aria-label="Étapes" data-i18n-aria-label="auth.forgot.steps">
+        <li class="on" data-fp-dot="1"><span class="sr-only">1</span></li>
+        <li data-fp-dot="2"><span class="sr-only">2</span></li>
+        <li data-fp-dot="3"><span class="sr-only">3</span></li>
+      </ol>
+
+      <div class="fp-step" data-fp="1">
+        <span class="round-ic"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
+        <h1 data-i18n="auth.forgot.title">Mot de passe oublié ?</h1>
+        <p class="sub" data-i18n="auth.forgot.sub">Saisissez l'adresse e-mail de votre compte pour recevoir un lien de réinitialisation.</p>
+        <form id="forgotForm" novalidate>
+          <div class="field">
+            <label for="f-email" data-i18n="auth.field.email">Adresse e-mail</label>
+            <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><input id="f-email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" aria-describedby="f-email-err" placeholder="vous@gmail.com" data-i18n-placeholder="auth.ph.email"></div>
+            <p class="field-err" id="f-email-err" role="alert"></p>
+          </div>
+          <p class="form-err" id="f-form-err" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block" data-i18n="auth.forgot.submit">Envoyer le lien</button>
+        </form>
+      </div>
+
+      <div class="fp-step" data-fp="2" hidden>
+        <span class="round-ic ok"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span>
+        <h1 data-i18n="auth.forgot.s2.title">Vérifiez votre boîte de réception</h1>
+        <p class="sub" data-i18n="auth.forgot.s2.text">Si un compte correspond à cette adresse, un e-mail contenant un lien de réinitialisation vient de lui être envoyé.</p>
+        <p class="info-note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="auth.forgot.s2.note">Le lien est valable 15 minutes et ne peut servir qu’une fois. Pensez à vérifier vos courriers indésirables.</span></p>
+        <button type="button" class="btn btn-ghost btn-block" id="fpAgain" data-i18n="auth.forgot.again">Utiliser une autre adresse</button>
+      </div>
+
+      <div class="fp-step" data-fp="3" hidden>
+        <span class="round-ic"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>
+        <h1 data-i18n="auth.forgot.s3.title">Nouveau mot de passe</h1>
+        <p class="sub" data-i18n="auth.forgot.s3.sub">Choisissez un nouveau mot de passe pour votre compte.</p>
+        <form id="resetForm" novalidate>
+          <div class="field">
+            <label for="n-pass" data-i18n="auth.field.newPassword">Nouveau mot de passe</label>
+            <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input id="n-pass" type="password" autocomplete="new-password" aria-describedby="n-pass-err n-strengthLabel" placeholder="8 caractères minimum" data-i18n-placeholder="auth.ph.min8"><button type="button" class="toggle-pass" data-target="n-pass" aria-pressed="false"></button></div>
+            <div class="strength"><div class="strength-bars" id="n-strength"><i></i><i></i><i></i><i></i></div><span class="strength-label" id="n-strengthLabel" aria-live="polite"></span></div>
+            <p class="field-err" id="n-pass-err" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="n-pass2" data-i18n="auth.field.password2">Confirmer le mot de passe</label>
+            <div class="input"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><input id="n-pass2" type="password" autocomplete="new-password" aria-describedby="n-pass2-err" placeholder="Retapez le mot de passe" data-i18n-placeholder="auth.ph.repeat"><button type="button" class="toggle-pass" data-target="n-pass2" aria-pressed="false"></button></div>
+            <p class="field-err" id="n-pass2-err" role="alert"></p>
+          </div>
+          <p class="form-err" id="n-form-err" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block" data-i18n="auth.forgot.s3.submit">Enregistrer le mot de passe</button>
+        </form>
+      </div>
+
+      <p class="switch"><a href="#login" data-go="login" class="link back-link"><svg class="ic" aria-hidden="true"><use href="#i-arrow-l"/></svg><span data-i18n="auth.backToLogin">Retour à la connexion</span></a></p>
+    </div>
+
+    <!-- ===== Connexion réussie ===== -->
+    <div class="auth-view" id="view-success">
+      <div class="success" role="status" aria-live="polite">
+        <svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27.5l7.5 7.5L38 19"/></svg>
+        <h1 data-i18n="auth.success.title">Connexion réussie</h1>
+        <p class="sub" data-i18n="auth.success.text">Redirection vers votre tableau de bord...</p>
+        <div class="progress" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+
+  </section>
+
+  <p class="legal">© <span id="year">2026</span> ÉcoSentinelle IoT · <span data-i18n="auth.legal">Université de Djibouti · Projet 20</span></p>
+</main>
+
+<div id="toastWrap" aria-live="polite"></div>
+<script src="js/i18n.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/pwa.js" defer></script>
+</body>
+</html>

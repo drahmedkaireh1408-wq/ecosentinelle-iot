@@ -1,0 +1,18 @@
+﻿# DÃ©pendances d'exÃ©cution du backend Ã‰coSentinelle IoT
+Flask>=3.1,<4
+Flask-SQLAlchemy>=3.1,<4
+Flask-Migrate>=4.0,<5
+SQLAlchemy>=2.0,<3
+# Pilote MySQL (Wampserver en local, MySQL/MariaDB sur Hetzner) ; cryptography : authentification MySQL 8
+PyMySQL>=1.1,<2
+cryptography>=42
+# OAuth 2.0 / OpenID Connect Google (Authlib)
+Authlib>=1.3,<2
+requests>=2.31,<3
+python-dotenv>=1.0,<2
+# Base des fuseaux horaires IANA (indispensable sous Windows pour zoneinfo)
+tzdata>=2024.1
+# TÃ¢ches automatiques
+APScheduler>=3.10,<4
+# Serveur de production (Linux / Hetzner uniquement)
+gunicorn>=22; sys_platform != "win32"

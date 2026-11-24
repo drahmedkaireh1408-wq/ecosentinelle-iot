@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="ÉcoSentinelle IoT">
+  <title>ÉcoSentinelle IoT</title>
+  <rect width="200" height="200" rx="44" fill="#1a2744"/>
+  <rect x="3" y="3" width="194" height="194" rx="41" fill="none" stroke="#10b981" stroke-opacity=".35" stroke-width="2"/>
+  <!-- feuille -->
+  <path d="M48 156C42 104 74 68 130 74C136 130 102 162 48 156Z" fill="#10b981"/>
+  <path d="M48 156L114 90" stroke="#1a2744" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M82 124l-2-22M96 110l14 2" stroke="#1a2744" stroke-width="4" stroke-linecap="round" fill="none" opacity=".7"/>
+  <!-- capteur IoT -->
+  <circle cx="140" cy="62" r="9" fill="#ffffff"/>
+  <circle cx="140" cy="62" r="4" fill="#1a2744"/>
+  <!-- ondes de signal -->
+  <path d="M140 40a22 22 0 0 1 22 22" fill="none" stroke="#6ee7b7" stroke-width="6" stroke-linecap="round"/>
+  <path d="M140 22a40 40 0 0 1 40 40" fill="none" stroke="#10b981" stroke-width="6" stroke-linecap="round" opacity=".75"/>
+</svg>

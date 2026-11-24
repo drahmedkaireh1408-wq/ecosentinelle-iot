@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ÉcoSentinelle IoT">
+  <title>ÉcoSentinelle IoT</title>
+  <defs>
+    <linearGradient id="es-leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0f2a3f"/>
+  <!-- feuille verte -->
+  <path d="M12 52C9 30 24 12 52 12C54 38 38 54 12 52Z" fill="url(#es-leaf)"/>
+  <!-- symbole de pouls -->
+  <path d="M10 36h10l4-8 6 15 5-11 3 4h16" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

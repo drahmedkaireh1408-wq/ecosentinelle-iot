@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord · ÉcoSentinelle IoT</title>
+<meta name="theme-color" content="#0a2147">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/env.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('envimonitor_theme')||'light';var l=localStorage.getItem('envimonitor_lang');if(l==='en'||l==='fr')document.documentElement.lang=l}catch(e){}</script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 21V11M12 21V4M19 21v-7"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+  <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.7 6.5 9a7 7 0 1 0 11 0z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 0 1 0 9z"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14 0M1.4 9a16 16 0 0 1 21.2 0M8.5 16.1a6 6 0 0 1 7 0"/><circle cx="12" cy="20" r=".6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-octagon" viewBox="0 0 24 24"><path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12l-1.5 17a2 2 0 0 1-2 1.8h-5a2 2 0 0 1-2-1.8z"/><path d="M6.5 9h11"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20h.01M8 20v-5M13 20V10M18 20V4"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.4-6.4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M17.5 14H9a6 6 0 1 1 5.7-7.9h2.8a4 4 0 0 1 0 7.9z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></symbol>
+  <symbol id="i-storm" viewBox="0 0 24 24"><path d="M16.5 15.5h1a4 4 0 0 0 0-8h-1.8A7 7 0 1 0 6 15.2"/><path d="m13 11-3 5h4l-3 5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+</svg>
+
+<div class="app">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar" id="sidebar" aria-label="Menu principal" data-i18n-aria-label="nav.aria">
+    <a class="brand side-brand" href="dashboard.html"><img src="assets/logo.svg" alt=""><span>ÉcoSentinelle <b>IoT</b></span></a>
+    <nav class="nav">
+      <a href="#dashboard" class="nav-item" data-view="dashboard"><svg class="ic"><use href="#i-home"/></svg><span data-i18n="nav.dashboard">Tableau de bord</span></a>
+      <a href="#realtime" class="nav-item" data-view="realtime"><svg class="ic"><use href="#i-activity"/></svg><span data-i18n="nav.realtime">Mesures en temps réel</span></a>
+      <a href="#history" class="nav-item" data-view="history"><svg class="ic"><use href="#i-bars"/></svg><span data-i18n="nav.history">Historique</span></a>
+      <a href="#stats" class="nav-item" data-view="stats"><svg class="ic"><use href="#i-pie"/></svg><span data-i18n="nav.stats">Statistiques</span></a>
+      <a href="#sensors" class="nav-item" data-view="sensors"><svg class="ic"><use href="#i-cpu"/></svg><span data-i18n="nav.sensors">Capteurs</span></a>
+      <a href="#alerts" class="nav-item" data-view="alerts"><svg class="ic"><use href="#i-bell"/></svg><span data-i18n="nav.alerts">Alertes</span><em class="nav-badge" id="navAlertBadge" hidden>0</em></a>
+      <a href="#settings" class="nav-item" data-view="settings"><svg class="ic"><use href="#i-sliders"/></svg><span data-i18n="nav.settings">Paramètres</span></a>
+
+      <div class="nav-sep admin-only" data-perm="users.manage"></div>
+      <p class="nav-label admin-only" data-perm="users.manage" data-i18n="nav.admin">Administration</p>
+      <a href="#users" class="nav-item admin-only" data-perm="users.manage" data-view="users"><svg class="ic"><use href="#i-users"/></svg><span data-i18n="nav.users">Utilisateurs</span></a>
+      <button type="button" class="nav-item" id="logoutBtn"><svg class="ic"><use href="#i-logout"/></svg><span data-i18n="nav.logout">Déconnexion</span></button>
+    </nav>
+    <div class="acct" id="acct">
+      <div class="acct-menu" id="acctMenu" role="menu" aria-label="Compte utilisateur" data-i18n-aria-label="acct.aria">
+        <div class="acct-head"><span class="avatar" id="acctMenuAvatar"></span><div><b id="acctMenuName"></b><small id="acctMenuEmail"></small></div></div>
+        <button type="button" class="acct-item" role="menuitem" id="acctProfile"><svg class="ic"><use href="#i-user"/></svg><span data-i18n="acct.profile">Mon profil</span></button>
+        <button type="button" class="acct-item" role="menuitem" id="acctSettings"><svg class="ic"><use href="#i-sliders"/></svg><span data-i18n="acct.settings">Paramètres du compte</span></button>
+        <button type="button" class="acct-item danger" role="menuitem" id="acctLogout"><svg class="ic"><use href="#i-logout"/></svg><span data-i18n="nav.logout">Déconnexion</span></button>
+      </div>
+      <button type="button" class="acct-card" id="acctBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="acctMenu">
+        <span class="avatar" id="acctAvatar"></span>
+        <span class="acct-txt"><b id="acctName"></b><small id="acctEmail"></small></span>
+        <svg class="ic acct-chev"><use href="#i-chevron"/></svg>
+      </button>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <!-- ===================== PRINCIPAL ===================== -->
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="Ouvrir le menu" data-i18n-aria-label="top.menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="top-spacer"></div>
+
+      <div class="chip conn" id="connChip" title="Connexion Internet de cet appareil (pas l'état des capteurs)" data-i18n-title="top.connTitle"><svg class="ic" style="color:#16a34a"><use href="#i-wifi"/></svg><i class="dot-live"></i><span id="connLabel">Connecté</span></div>
+      <div class="chip clock-chip" title="Heure locale de votre appareil" data-i18n-title="top.clockTitle"><svg class="ic"><use href="#i-calendar"/></svg><div><span id="dateLabel">—</span><b id="timeLabel">--:--:--</b></div></div>
+
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Changer de thème" data-i18n-aria-label="top.theme"></button>
+
+      <!-- Centre de notifications météo (phase 5) — distinct du panneau d'alertes existant -->
+      <div class="dd-wrap">
+        <button type="button" class="icon-btn bell wx-btn" id="wxBtn" aria-label="Notifications météo" data-i18n-aria-label="nt.btn" title="Notifications météo" data-i18n-title="nt.btn" aria-expanded="false" aria-controls="wxPanel"><svg class="ic"><use href="#i-storm"/></svg><em id="wxBadge" hidden>0</em></button>
+        <div class="dropdown wx-panel" id="wxPanel" role="region" aria-labelledby="wxTitle">
+          <div class="dd-head"><b id="wxTitle" data-i18n="nt.center">Notifications météo</b><button type="button" class="link-btn" id="wxReadAll" data-i18n="nt.readAll">Tout marquer comme lu</button></div>
+          <div class="wx-opts">
+            <div class="wx-row"><span id="wxEnabledLbl" data-i18n="nt.enable">Notifications météo</span><label class="switch"><input type="checkbox" id="wxEnabled" role="switch" autocomplete="off" aria-labelledby="wxEnabledLbl" checked><i></i></label></div>
+            <button type="button" class="btn btn-ghost btn-sm" id="wxBrowserBtn" data-i18n="nt.browserBtn">Activer les notifications du navigateur</button>
+            <p class="wx-bstate" id="wxBrowserMsg" role="status" aria-live="polite"></p>
+            <p class="wx-th" data-i18n="nt.thNote">Seuils provisoires, à valider : ce ne sont pas des seuils officiels.</p>
+          </div>
+          <div class="notif-list wx-list" id="wxList"></div>
+        </div>
+      </div>
+
+      <div class="dd-wrap">
+        <button type="button" class="icon-btn bell" id="bellBtn" aria-label="Notifications" data-i18n-aria-label="top.notifs" aria-expanded="false"><svg class="ic"><use href="#i-bell"/></svg><em id="bellBadge" hidden>0</em></button>
+        <div class="dropdown" id="notifPanel">
+          <div class="dd-head"><b data-i18n="top.notifs">Notifications</b><button type="button" class="link-btn" id="notifReadAll" data-i18n="alerts.readAll">Tout marquer comme lu</button></div>
+          <div id="notifList" class="notif-list"></div>
+          <a href="#alerts" class="dd-foot" data-view="alerts" data-i18n="top.seeAll">Voir toutes les alertes</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+
+      <!-- ============ TABLEAU DE BORD ============ -->
+      <section class="view" id="view-dashboard">
+        <div class="view-head">
+          <div><h1 id="greeting" data-clock-greeting>Bonjour</h1><p class="muted"><span data-i18n="dash.sub">Voici l'état de votre environnement.</span> <span id="syncLabel"></span></p></div>
+          <div class="dash-clock" title="Africa/Djibouti (UTC+3)"><time data-clock-time datetime="00:00:00">--:--:--</time><span class="dash-clock-zone" data-i18n="clock.zone">Djibouti · UTC+3</span></div>
+        </div>
+
+        <div class="thr-banner" id="thrBanner" role="status" hidden></div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="grid-main">
+          <article class="card">
+            <div class="card-h">
+              <h3><svg class="ic"><use href="#i-clock"/></svg><span id="mainTitle">Évolution des mesures (24 dernières heures)</span></h3>
+              <div class="chart-tools">
+                <select class="sel" id="rangeSel" aria-label="Période" data-i18n-aria-label="range.aria">
+                  <option value="24h" data-i18n="range.24h">24 dernières heures</option>
+                  <option value="7j" data-i18n="range.7j">7 derniers jours</option>
+                  <option value="30j" data-i18n="range.30j">30 derniers jours</option>
+                  <option value="custom" data-i18n="range.custom">Période personnalisée</option>
+                </select>
+                <button type="button" class="btn btn-ghost btn-sm" id="mainCsv"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="export.csv">Exporter CSV</span></button>
+                <button type="button" class="btn btn-ghost btn-sm" id="mainPng"><svg class="ic"><use href="#i-image"/></svg><span data-i18n="export.png">Télécharger PNG</span></button>
+              </div>
+            </div>
+            <div class="custom-range" id="rangeSelCustom" hidden>
+              <label><span data-i18n="range.from">Du</span><input type="date" class="inp" id="rangeSelFrom"></label>
+              <label><span data-i18n="range.to">Au</span><input type="date" class="inp" id="rangeSelTo"></label>
+            </div>
+            <div class="chart-box"><canvas id="mainChart" aria-label="Courbes de température, humidité, qualité de l'air et pression" data-i18n-aria-label="chart.mainAria" role="img"></canvas></div>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-bars"/></svg><span data-i18n="dash.recent">Dernières mesures</span></h3><a href="#history" class="btn btn-ghost btn-sm" data-view="history" data-i18n="common.seeAll">Voir tout</a></div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th data-i18n="col.datetime">Date et heure</th><th data-i18n="col.tempShort">Temp.</th><th data-i18n="col.hum">Humidité</th><th>AQI</th><th data-i18n="col.status">Statut</th></tr></thead>
+                <tbody id="recentTable"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <!-- Mesures environnementales (phase 1) -->
+        <section class="env-section" id="envSection" aria-labelledby="envTitle">
+          <div class="env-head">
+            <div><h2 id="envTitle" data-i18n="env.title">Mesures environnementales</h2><p class="muted" data-i18n="env.sub">Dernières mesures des capteurs du campus. Cliquez sur une carte pour voir le minimum et le maximum.</p></div>
+          </div>
+          <div class="env-grid" id="envGrid"></div>
+        </section>
+
+        <!-- Prévisions environnementales (phase 2) -->
+        <section class="env-section" id="fcSection" aria-labelledby="fcTitle">
+          <div class="env-head fc-head">
+            <div><h2 id="fcTitle" data-i18n="fc.title">Prévisions environnementales</h2><p class="muted" data-i18n="fc.sub">Tendances attendues sur l’horizon choisi.</p></div>
+            <div class="fc-tools">
+              <span class="sim-badge" id="fcSim" data-i18n="env.sim" data-i18n-title="env.simTitle" title="Ces valeurs sont fictives : aucun capteur réel n’est connecté.">Données simulées</span>
+              <label class="fc-lbl" for="fcHorizon" data-i18n="fc.horizon">Horizon</label>
+              <select class="sel" id="fcHorizon">
+                <option value="1h" data-i18n="fc.h.1h">1 heure</option>
+                <option value="6h" data-i18n="fc.h.6h">6 heures</option>
+                <option value="24h" data-i18n="fc.h.24h" selected>24 heures</option>
+                <option value="3j" data-i18n="fc.h.3j">3 jours</option>
+                <option value="7j" data-i18n="fc.h.7j">7 jours</option>
+              </select>
+            </div>
+          </div>
+          <p class="fc-banner" id="fcBanner" role="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="fc.banner">Prévisions simulées : le modèle prédictif n'est pas encore connecté.</span></p>
+          <div class="env-grid fc-grid" id="fcGrid"></div>
+        </section>
+
+        <!-- Graphiques interactifs (phase 3) -->
+        <section class="env-section" id="chSection" aria-labelledby="chTitle">
+          <div class="env-head fc-head">
+            <div><h2 id="chTitle" data-i18n="ch.title">Graphiques environnementaux</h2><p class="muted" data-i18n="ch.sub">Survolez ou touchez une courbe pour lire les valeurs et leurs unités.</p></div>
+            <div class="fc-tools">
+              <span class="sim-badge" id="chSim" data-i18n="env.sim" data-i18n-title="env.simTitle" title="Ces valeurs sont fictives : aucun capteur réel n’est connecté.">Données simulées</span>
+              <div class="seg" role="radiogroup" aria-label="Période des graphiques" data-i18n-aria-label="ch.rangeAria">
+                <label><input type="radio" name="chRange" value="1h"><span data-i18n="ch.r.1h">1 h</span></label>
+                <label><input type="radio" name="chRange" value="6h"><span data-i18n="ch.r.6h">6 h</span></label>
+                <label><input type="radio" name="chRange" value="24h" checked><span data-i18n="ch.r.24h">24 h</span></label>
+                <label><input type="radio" name="chRange" value="7j"><span data-i18n="ch.r.7j">7 j</span></label>
+                <label><input type="radio" name="chRange" value="30j"><span data-i18n="ch.r.30j">30 j</span></label>
+              </div>
+            </div>
+          </div>
+          <p class="muted small ch-updated" id="chUpdated" role="status" aria-live="polite"></p>
+          <div class="env-state err" id="chError" role="alert" hidden></div>
+          <div class="ch-grid">
+            <article class="card ch-wide">
+              <div class="card-h"><h3><svg class="ic"><use href="#i-thermo"/></svg><span data-i18n="ch.thTitle">Température et humidité</span></h3></div>
+              <div class="chart-box ch-box"><canvas id="chTH" role="img" aria-label="Courbes de température et d’humidité" data-i18n-aria-label="ch.thAria"></canvas></div>
+            </article>
+            <article class="card">
+              <div class="card-h"><h3><svg class="ic"><use href="#i-cloud"/></svg><span data-i18n="env.aqi">Indice relatif de qualité de l’air (signal MQ-135, non étalonné)</span></h3></div>
+              <div class="chart-box ch-box"><canvas id="chAqi" role="img" aria-label="Tendance du signal relatif MQ-135" data-i18n-aria-label="ch.aqiAria"></canvas></div>
+            </article>
+            <article class="card">
+              <div class="card-h"><h3><svg class="ic"><use href="#i-wind"/></svg><span data-i18n="env.wind">Vitesse du vent</span></h3></div>
+              <div class="chart-box ch-box"><canvas id="chWind" role="img" aria-label="Courbe de la vitesse du vent" data-i18n-aria-label="ch.windAria"></canvas></div>
+            </article>
+            <article class="card">
+              <div class="card-h"><h3><svg class="ic"><use href="#i-compass"/></svg><span data-i18n="env.dir">Direction du vent</span></h3></div>
+              <div class="chart-box ch-box"><canvas id="chDir" role="img" aria-label="Répartition de la direction du vent par secteur" data-i18n-aria-label="ch.dirAria"></canvas></div>
+            </article>
+            <article class="card">
+              <div class="card-h"><h3><svg class="ic"><use href="#i-rain"/></svg><span data-i18n="env.rain">Précipitations</span></h3></div>
+              <div class="chart-box ch-box"><canvas id="chRain" role="img" aria-label="Histogramme des précipitations" data-i18n-aria-label="ch.rainAria"></canvas></div>
+            </article>
+            <article class="card">
+              <div class="card-h"><h3><svg class="ic"><use href="#i-gauge"/></svg><span data-i18n="env.press">Pression atmosphérique</span></h3></div>
+              <div class="chart-box ch-box"><canvas id="chPress" role="img" aria-label="Courbe de la pression atmosphérique" data-i18n-aria-label="ch.pressAria"></canvas></div>
+            </article>
+          </div>
+        </section>
+
+        <div class="grid-3 wellness">
+          <article class="card tip" id="tipCard">
+            <div class="tip-ic" id="tipIcon"></div>
+            <div class="tip-body">
+              <small data-i18n="tip.label">Conseil santé</small>
+              <h3 id="tipTitle">Hydratez-vous</h3>
+              <p id="tipText"></p>
+              <button type="button" class="btn btn-sm tip-next" id="tipNext" data-i18n="tip.next">Autre conseil</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-cup"/></svg><span data-i18n="water.title">Eau bue aujourd'hui</span></h3></div>
+            <div class="glasses" id="waterGlasses"></div>
+            <p class="water-count"><b id="waterCount">0 / 8 verres</b><span class="muted" id="waterMsg"></span></p>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-globe"/></svg><span data-i18n="wc.title">Heure dans le monde</span></h3></div>
+            <div class="wc-grid" id="worldClocks">
+              <div class="wc" data-tz="Africa/Djibouti"><small>Djibouti</small><b class="wc-time">--:--</b><span class="wc-day"></span></div>
+              <div class="wc" data-tz="Europe/Paris"><small>Paris</small><b class="wc-time">--:--</b><span class="wc-day"></span></div>
+              <div class="wc" data-tz="America/New_York"><small>New York</small><b class="wc-time">--:--</b><span class="wc-day"></span></div>
+              <div class="wc" data-tz="Asia/Tokyo"><small>Tokyo</small><b class="wc-time">--:--</b><span class="wc-day"></span></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="grid-3 bottom">
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic" style="color:#2563eb"><use href="#i-pin"/></svg><span data-i18n="loc.title">Emplacement</span></h3></div>
+            <div class="loc-toggle">
+              <label for="locSwitch" id="locSwitchLbl" data-i18n="loc.toggle">Localisation</label>
+              <label class="switch"><input type="checkbox" id="locSwitch" role="switch" autocomplete="off" aria-labelledby="locSwitchLbl" aria-describedby="locStatus"><i></i></label>
+            </div>
+            <p class="loc-privacy"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="loc.privacy">Votre position n’est pas enregistrée.</span></p>
+            <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
+            <div class="loc-fix" id="locFix" hidden>
+              <label for="locQuery" data-i18n="loc.fixLabel">Corriger mon lieu</label>
+              <form class="loc-fix-row" id="locFixForm" role="search" novalidate>
+                <input class="inp" id="locQuery" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ex. : Cité Nassib, Balbala" data-i18n-placeholder="loc.fixPh">
+                <button class="btn btn-ghost btn-sm" type="submit" id="locSearchBtn" data-i18n="loc.fixBtn">Rechercher</button>
+              </form>
+              <p class="loc-fix-msg" id="locFixMsg" role="status" aria-live="polite" hidden></p>
+              <ul class="loc-results" id="locResults" hidden></ul>
+            </div>
+            <p class="muted loc-name" id="locName">Campus Balbala, Djibouti</p>
+            <div class="loc-map" id="locMap" role="region" aria-label="Carte de l’emplacement" data-i18n-aria-label="loc.mapAria" hidden></div>
+            <svg class="map" id="locStatic" viewBox="0 0 240 140" role="img" aria-label="Carte stylisée de l'emplacement des capteurs" data-i18n-aria-label="loc.aria">
+              <rect width="240" height="140" fill="#cfe8f7"/>
+              <path d="M0 0H120C110 22 128 40 118 62C108 84 126 100 112 140H0Z" fill="#eef3e6"/>
+              <path d="M120 0C110 22 128 40 118 62C108 84 126 100 112 140" fill="none" stroke="#bcd9ea" stroke-width="5"/>
+              <g stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"><path d="M0 96C30 84 60 90 112 58"/><path d="M34 0C40 44 52 80 62 140"/><path d="M0 40H100"/></g>
+              <g fill="#cfe0c4"><rect x="14" y="52" width="26" height="18" rx="3"/><rect x="70" y="100" width="28" height="20" rx="3"/><rect x="72" y="14" width="24" height="16" rx="3"/></g>
+              <path d="M62 36c0-9 7-15 14-15s14 6 14 15c0 11-14 26-14 26S62 47 62 36z" fill="#ef4444"/><circle cx="76" cy="35" r="5" fill="#fff"/>
+            </svg>
+            <div class="loc-info" id="locInfo" hidden></div>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-cpu"/></svg><span data-i18n="sensors.miniTitle">État des capteurs</span></h3><a href="#sensors" class="btn btn-ghost btn-sm" data-view="sensors" data-i18n="common.details">Détails</a></div>
+            <div class="sensor-mini" id="sensorMini"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic" style="color:#ef4444"><use href="#i-bell"/></svg><span data-i18n="alerts.recent">Alertes récentes</span></h3><a href="#alerts" class="btn btn-ghost btn-sm" data-view="alerts" data-i18n="common.seeAllF">Voir toutes</a></div>
+            <div id="alertMini"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ TEMPS RÉEL ============ -->
+      <section class="view" id="view-realtime">
+        <div class="view-head">
+          <div><h1 data-i18n="nav.realtime">Mesures en temps réel</h1><p class="muted" data-i18n="rt.sub">Les valeurs simulées se mettent à jour automatiquement toutes les 4 secondes.</p></div>
+          <button type="button" class="btn btn-ghost" id="rtToggle"><svg class="ic"><use href="#i-pause"/></svg><span>Mettre en pause</span></button>
+        </div>
+        <div class="rt-grid" id="rtTiles"></div>
+        <article class="card">
+          <div class="card-h"><h3><svg class="ic"><use href="#i-activity"/></svg><span data-i18n="rt.flow">Flux en direct</span></h3>
+            <div class="chart-tools">
+              <button type="button" class="btn btn-ghost btn-sm" id="rtCsv"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="export.csv">Exporter CSV</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" id="rtPng"><svg class="ic"><use href="#i-image"/></svg><span data-i18n="export.png">Télécharger PNG</span></button>
+            </div>
+          </div>
+          <div class="chart-box tall"><canvas id="rtChart" aria-label="Flux de mesures en direct" data-i18n-aria-label="chart.rtAria" role="img"></canvas></div>
+        </article>
+      </section>
+
+      <!-- ============ HISTORIQUE ============ -->
+      <section class="view" id="view-history">
+        <div class="view-head">
+          <div><h1 data-i18n="nav.history">Historique</h1><p class="muted" data-i18n="hist.sub">Toutes les mesures disponibles pour la période choisie.</p></div>
+          <div class="head-actions">
+            <select class="sel" id="histRange" aria-label="Période" data-i18n-aria-label="range.aria">
+              <option value="24h" data-i18n="range.24h">24 dernières heures</option>
+              <option value="7j" data-i18n="range.7j">7 derniers jours</option>
+              <option value="30j" data-i18n="range.30j">30 derniers jours</option>
+              <option value="custom" data-i18n="range.custom">Période personnalisée</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="histExport"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="export.csv">Exporter CSV</span></button>
+          </div>
+        </div>
+        <div class="custom-range" id="histRangeCustom" hidden>
+          <label><span data-i18n="range.from">Du</span><input type="date" class="inp" id="histRangeFrom"></label>
+          <label><span data-i18n="range.to">Au</span><input type="date" class="inp" id="histRangeTo"></label>
+        </div>
+        <article class="card">
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th data-i18n="col.datetime">Date et heure</th><th data-i18n="col.temp">Température</th><th data-i18n="col.hum">Humidité</th><th>AQI</th><th data-i18n="col.press">Pression</th><th data-i18n="col.status">Statut</th></tr></thead>
+              <tbody id="histBody"></tbody>
+            </table>
+          </div>
+          <div class="tbl-foot"><span class="muted" id="histCount"></span><button type="button" class="btn btn-ghost btn-sm" id="histMore" data-i18n="hist.more">Afficher plus</button></div>
+        </article>
+      </section>
+
+      <!-- ============ STATISTIQUES ============ -->
+      <section class="view" id="view-stats">
+        <div class="view-head">
+          <div><h1 data-i18n="nav.stats">Statistiques</h1><p class="muted" data-i18n="stats.sub">Minimum, maximum, moyenne et dernière valeur sur la période choisie.</p></div>
+          <select class="sel" id="statRange" aria-label="Période" data-i18n-aria-label="range.aria">
+            <option value="24h" data-i18n="range.24h">24 dernières heures</option>
+            <option value="7j" selected data-i18n="range.7j">7 derniers jours</option>
+            <option value="30j" data-i18n="range.30j">30 derniers jours</option>
+            <option value="custom" data-i18n="range.custom">Période personnalisée</option>
+          </select>
+        </div>
+        <div class="custom-range" id="statRangeCustom" hidden>
+          <label><span data-i18n="range.from">Du</span><input type="date" class="inp" id="statRangeFrom"></label>
+          <label><span data-i18n="range.to">Au</span><input type="date" class="inp" id="statRangeTo"></label>
+        </div>
+        <div class="stat-grid" id="statCards"></div>
+        <article class="card">
+          <div class="card-h"><h3><svg class="ic"><use href="#i-bars"/></svg><span id="statTitle">Moyennes par jour</span></h3>
+            <div class="chart-tools">
+              <button type="button" class="btn btn-ghost btn-sm" id="statCsv"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="export.csv">Exporter CSV</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" id="statPng"><svg class="ic"><use href="#i-image"/></svg><span data-i18n="export.png">Télécharger PNG</span></button>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="statChart" aria-label="Moyennes des mesures" data-i18n-aria-label="chart.statAria" role="img"></canvas></div>
+        </article>
+      </section>
+
+      <!-- ============ CAPTEURS ============ -->
+      <section class="view" id="view-sensors">
+        <div class="view-head"><div><h1 data-i18n="nav.sensors">Capteurs</h1><p class="muted" data-i18n="sensors.sub">Modules ESP32 prévus pour votre réseau.</p></div></div>
+        <div class="sensor-grid" id="sensorGrid"></div>
+        <!-- Gestion des stations et capteurs ESP32 : administrateur uniquement (contrôle refait par le serveur) -->
+        <article class="card esp-card" id="stationAdmin" data-perm="stations.manage">
+          <div class="card-h"><h3><svg class="ic"><use href="#i-cpu"/></svg><span data-i18n="st.title">Gestion des stations ESP32</span></h3></div>
+          <form class="invite" id="stationForm" novalidate>
+            <input class="inp" id="stId" type="text" placeholder="ESP32-01" aria-label="Identifiant" data-i18n-aria-label="st.id" autocomplete="off">
+            <input class="inp" id="stName" type="text" placeholder="Nom de la station" data-i18n-placeholder="st.name" aria-label="Nom" data-i18n-aria-label="st.name" autocomplete="off">
+            <input class="inp" id="stLoc" type="text" placeholder="Emplacement (facultatif)" data-i18n-placeholder="st.location" aria-label="Emplacement" data-i18n-aria-label="st.location" autocomplete="off">
+            <button type="submit" class="btn btn-primary" data-i18n="st.add">Ajouter la station</button>
+          </form>
+          <p class="form-msg" id="stMsg" role="alert"></p>
+          <div class="tbl-wrap" style="margin-top:14px">
+            <table class="tbl">
+              <thead><tr><th data-i18n="st.id">Identifiant</th><th data-i18n="st.name">Nom</th><th data-i18n="st.location">Emplacement</th><th data-i18n="st.sensors">Capteurs</th><th></th></tr></thead>
+              <tbody id="stationTable"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card esp-card">
+          <div class="card-h"><h3><svg class="ic"><use href="#i-link"/></svg><span data-i18n="esp.title">Intégration ESP32 (préparée)</span></h3><span class="pill mid" data-i18n="esp.badge">Non configurée</span></div>
+          <dl class="esp-grid">
+            <div><dt data-i18n="esp.mode">Source des données</dt><dd data-i18n="esp.modeVal">Simulation front-end (CONFIG.USE_API = false)</dd></div>
+            <div><dt data-i18n="esp.endpoint">Point d'accès prévu</dt><dd><code>GET /api/sensors</code> · <code>GET /api/current</code></dd></div>
+            <div><dt data-i18n="esp.comm">Communication matérielle</dt><dd data-i18n="esp.commVal">Aucune — aucune connexion n'est tentée</dd></div>
+            <div><dt data-i18n="esp.next">Prochaine étape</dt><dd data-i18n="esp.nextVal">Serveur Flask + MySQL recevant les mesures des ESP32 (DHT22, MQ-135, BMP280)</dd></div>
+          </dl>
+        </article>
+      </section>
+
+      <!-- ============ ALERTES ============ -->
+      <section class="view" id="view-alerts">
+        <div class="view-head">
+          <div><h1 data-i18n="nav.alerts">Alertes</h1><p class="muted" data-i18n="alerts.sub">Dépassements de seuils, événements système et rappels santé.</p></div>
+          <div class="head-actions">
+            <a href="#settings" class="btn btn-ghost" id="alertThrBtn" data-perm="thresholds.manage"><svg class="ic"><use href="#i-sliders"/></svg><span data-i18n="alerts.configure">Configurer les seuils</span></a>
+            <button type="button" class="btn btn-ghost" id="alertReadAll"><svg class="ic"><use href="#i-check"/></svg><span data-i18n="alerts.readAll">Tout marquer comme lu</span></button>
+          </div>
+        </div>
+        <div class="alert-sum" id="alertSum"></div>
+        <div class="chips" id="alertFilters">
+          <button type="button" class="chip-f active" data-f="all" data-i18n="alerts.f.all">Toutes</button>
+          <button type="button" class="chip-f" data-f="unread" data-i18n="alerts.f.unread">Non lues</button>
+          <button type="button" class="chip-f" data-f="info" data-i18n="level.info">Information</button>
+          <button type="button" class="chip-f" data-f="warning" data-i18n="level.warning">Attention</button>
+          <button type="button" class="chip-f" data-f="critical" data-i18n="level.critical">Critique</button>
+          <button type="button" class="chip-f" data-f="open" data-i18n="alerts.f.open">En cours</button>
+          <button type="button" class="chip-f" data-f="resolved" data-i18n="alerts.f.resolved">Résolues</button>
+        </div>
+        <p class="sim-note small-note"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="alerts.sourceNote">« Locale » : alerte calculée dans ce navigateur à partir de vos seuils et des mesures simulées. « Exemple » : alerte de démonstration. Les alertes « Capteur » proviendront des vrais ESP32 après intégration.</span></p>
+        <article class="card"><div id="alertList"></div></article>
+      </section>
+
+      <!-- ============ PARAMÈTRES ============ -->
+      <section class="view" id="view-settings">
+        <div class="view-head"><div><h1 data-i18n="nav.settings">Paramètres</h1><p class="muted" data-i18n="set.sub">Votre profil, vos seuils d'alerte, l'affichage et vos rappels.</p></div></div>
+        <div class="set-grid">
+          <article class="card prof-card" id="profCard">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-user"/></svg><span data-i18n="acct.profile">Mon profil</span></h3></div>
+            <div class="form-grid">
+              <div class="fld"><label for="profName" data-i18n="set.prof.name">Nom complet</label><input class="inp" id="profName" type="text" autocomplete="name" aria-describedby="profNameErr" readonly><p class="form-msg err" id="profNameErr" role="alert"></p></div>
+              <div class="fld"><label for="profEmail" data-i18n="set.prof.email">Adresse e-mail</label><input class="inp" id="profEmail" type="email" autocomplete="email" readonly></div>
+              <div class="fld fld-wide"><label for="profRole" data-i18n="set.prof.role">Rôle</label><input class="inp" id="profRole" type="text" readonly></div>
+              <div class="fld"><label for="profTz" data-i18n="set.prof.tz">Fuseau horaire</label><select class="inp" id="profTz" aria-describedby="profTzErr" disabled></select><p class="form-msg err" id="profTzErr" role="alert"></p></div>
+              <div class="fld"><label for="profCountry" data-i18n="set.prof.country">Pays</label><select class="inp" id="profCountry" autocomplete="country" disabled></select></div>
+            </div>
+            <p class="form-msg" id="profMsg" role="alert"></p>
+            <p class="backend-note"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="set.prof.note">Mode démo : le nom est enregistré uniquement dans ce navigateur. Aucun compte serveur n'est modifié.</span></p>
+            <div class="prof-actions">
+              <button type="button" class="btn btn-primary" id="profCancel" data-i18n="set.prof.cancel" hidden>Annuler</button>
+              <button type="button" class="btn btn-primary" id="profEdit" data-i18n="set.prof.edit">Modifier mes informations</button>
+              <button type="button" class="btn btn-primary" id="profSave" data-i18n="set.prof.save" hidden disabled>Enregistrer mes informations</button>
+            </div>
+          </article>
+
+          <article class="card" id="thrCard">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-alert"/></svg><span data-i18n="set.thr.title">Seuils d'alerte</span></h3></div>
+            <div class="form-grid">
+              <div class="fld"><label for="s-tempMax"><span data-i18n="set.thr.temp">Température maximale</span> (<span class="u-temp">°C</span>)</label><input class="inp" id="s-tempMax" type="number" min="10" max="60" step="0.5" data-set="tempMax" data-unit="temp"></div>
+              <div class="fld"><label for="s-humMin" data-i18n="set.thr.hum">Humidité minimale (%)</label><input class="inp" id="s-humMin" type="number" min="0" max="100" data-set="humMin"></div>
+              <div class="fld"><label for="s-aqiMax" data-i18n="set.thr.aqi">AQI maximal</label><input class="inp" id="s-aqiMax" type="number" min="10" max="500" data-set="aqiMax"></div>
+              <div class="fld"><label for="s-windMax" data-i18n="set.thr.wind">Vent maximal (km/h)</label><input class="inp" id="s-windMax" type="number" min="5" max="250" step="1" data-set="windMax"></div>
+              <div class="fld"><label for="s-rainMax" data-i18n="set.thr.rain">Précipitations maximales (mm par mesure)</label><input class="inp" id="s-rainMax" type="number" min="0.1" max="500" step="0.1" data-set="rainMax"></div>
+              <div class="fld"><label for="s-pressMin" data-i18n="set.thr.pressMin">Pression minimale (hPa)</label><input class="inp" id="s-pressMin" type="number" min="300" max="1100" step="1" data-set="pressMin"></div>
+              <div class="fld"><label for="s-pressMax" data-i18n="set.thr.pressMax">Pression maximale (hPa)</label><input class="inp" id="s-pressMax" type="number" min="300" max="1100" step="1" data-set="pressMax"></div>
+            </div>
+            <p class="muted small" id="thrTip">Astuce : baissez la température maximale à 25 °C pour voir une alerte apparaître tout de suite.</p>
+            <p class="backend-note" id="thrRo" hidden><svg class="ic"><use href="#i-lock"/></svg><span data-i18n="set.thr.readOnly">Seuils définis par l'administrateur : consultation uniquement.</span></p>
+          </article>
+
+          <!-- Paramètres de l'application : administrateur uniquement (permission settings.manage) -->
+          <article class="card" id="appSettingsCard" data-perm="settings.manage">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-sliders"/></svg><span data-i18n="as.title">Paramètres de l'application</span></h3></div>
+            <div class="set-row"><div><b data-i18n="as.reg">Inscriptions ouvertes</b><small data-i18n="as.regHint">Autoriser la création de compte depuis la page de connexion</small></div><label class="switch"><input type="checkbox" id="asAllowReg"><i></i></label></div>
+            <div class="set-row"><div><b data-i18n="as.online">Délai « Hors ligne » (s)</b><small data-i18n="as.onlineHint">Sans mesure depuis ce délai, un capteur est indiqué hors ligne</small></div><input class="inp" id="asOnline" type="number" min="30" max="3600" style="max-width:110px"></div>
+            <div class="set-row"><div><b data-i18n="as.repeat">Répétition des alertes (min)</b><small data-i18n="as.repeatHint">Délai avant de signaler à nouveau une même alerte</small></div><input class="inp" id="asRepeat" type="number" min="1" max="1440" style="max-width:110px"></div>
+            <div class="set-row"><div><b data-i18n="as.email">E-mails d'alerte</b><small data-i18n="as.emailHint">Alertes envoyées par e-mail aux administrateurs (une fois par incident)</small></div>
+              <select class="inp" id="asEmail" style="max-width:190px"><option value="critical" data-i18n="as.email.critical">Critiques uniquement</option><option value="warning" data-i18n="as.email.warning">Attention et critiques</option><option value="off" data-i18n="as.email.off">Désactivés</option></select></div>
+            <p class="form-msg" id="asMsg" role="alert"></p>
+            <button type="button" class="btn btn-primary" id="asSave" style="margin-top:12px" data-i18n="as.save">Enregistrer les paramètres</button>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-bell"/></svg><span data-i18n="top.notifs">Notifications</span></h3></div>
+            <div class="set-row"><div><b data-i18n="set.n.temp">Alertes de température</b><small data-i18n="set.n.tempHint">Quand la valeur dépasse le seuil</small></div><label class="switch"><input type="checkbox" data-set="notifTemp"><i></i></label></div>
+            <div class="set-row"><div><b data-i18n="set.n.hum">Alertes d'humidité</b><small data-i18n="set.n.humHint">Quand l'air devient trop sec</small></div><label class="switch"><input type="checkbox" data-set="notifHum"><i></i></label></div>
+            <div class="set-row"><div><b data-i18n="set.n.air">Alertes qualité de l'air</b><small data-i18n="set.n.airHint">Quand l'AQI dépasse le seuil</small></div><label class="switch"><input type="checkbox" data-set="notifAir"><i></i></label></div>
+            <div class="set-row"><div><b data-i18n="set.n.browser">Notifications du navigateur</b><small data-i18n="set.n.browserHint">Alertes même si l'onglet est en arrière-plan</small></div><label class="switch"><input type="checkbox" data-set="browserNotif"><i></i></label></div>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-cup"/></svg><span data-i18n="set.w.title">Rappel « buvez de l'eau »</span></h3></div>
+            <div class="set-row"><div><b data-i18n="set.w.enable">Activer le rappel</b><small data-i18n="set.w.enableHint">Un message vous invite à boire régulièrement</small></div><label class="switch"><input type="checkbox" data-set="waterReminder"><i></i></label></div>
+            <div class="set-row"><div><b data-i18n="set.w.freq">Fréquence</b><small data-i18n="set.w.freqHint">Délai entre deux rappels</small></div>
+              <select class="sel" data-set="waterEvery" aria-label="Fréquence du rappel" data-i18n-aria-label="set.w.freq">
+                <option value="30" data-i18n="set.w.30">Toutes les 30 min</option><option value="60" data-i18n="set.w.60">Toutes les heures</option><option value="90" data-i18n="set.w.90">Toutes les 90 min</option><option value="120" data-i18n="set.w.120">Toutes les 2 heures</option>
+              </select></div>
+            <button type="button" class="btn btn-ghost" id="waterTest" style="margin-top:14px"><svg class="ic"><use href="#i-cup"/></svg><span data-i18n="set.w.test">Tester le rappel</span></button>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-sun"/></svg><span data-i18n="set.app.title">Apparence, langue et unités</span></h3></div>
+            <div class="set-row"><div><b data-i18n="set.app.theme">Thème</b><small data-i18n="set.app.themeHint">Mémorisé sur cet appareil</small></div>
+              <div class="seg" role="radiogroup" aria-label="Thème" data-i18n-aria-label="set.app.theme">
+                <label><input type="radio" name="theme" value="light"><span><svg class="ic"><use href="#i-sun"/></svg><span data-i18n="set.app.light">Clair</span></span></label>
+                <label><input type="radio" name="theme" value="dark"><span><svg class="ic"><use href="#i-moon"/></svg><span data-i18n="set.app.dark">Sombre</span></span></label>
+              </div></div>
+            <div class="set-row"><div><b data-i18n="common.language">Langue</b><small data-i18n="set.app.langHint">Change la langue sans recharger la page</small></div>
+              <div class="seg" role="radiogroup" aria-label="Langue" data-i18n-aria-label="common.language">
+                <label><input type="radio" name="lang" value="fr"><span>Français</span></label>
+                <label><input type="radio" name="lang" value="en"><span>English</span></label>
+              </div></div>
+            <div class="set-row"><div><b data-i18n="set.app.unit">Unité de température</b><small data-i18n="set.app.unitHint">Conversion à l'affichage ; les mesures d'origine restent en °C</small></div>
+              <div class="seg" role="radiogroup" aria-label="Unité de température" data-i18n-aria-label="set.app.unit">
+                <label><input type="radio" name="tempUnit" value="C"><span>°C</span></label>
+                <label><input type="radio" name="tempUnit" value="F"><span>°F</span></label>
+              </div></div>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-bars"/></svg><span data-i18n="set.pref.title">Préférences d'affichage</span></h3></div>
+            <div class="set-row"><div><b data-i18n="set.pref.smooth">Courbes lissées</b><small data-i18n="set.pref.smoothHint">Sinon, segments droits entre les mesures</small></div><label class="switch"><input type="checkbox" data-set="chartSmooth"><i></i></label></div>
+            <div class="set-row"><div><b data-i18n="set.pref.points">Points de mesure</b><small data-i18n="set.pref.pointsHint">Affiche chaque mesure sur la courbe des 24 h</small></div><label class="switch"><input type="checkbox" data-set="chartPoints"><i></i></label></div>
+            <div class="set-row"><div><b data-i18n="set.pref.anim">Animations des graphiques</b><small data-i18n="set.pref.animHint">Désactivez-les pour un affichage instantané</small></div><label class="switch"><input type="checkbox" data-set="chartAnim"><i></i></label></div>
+            <div class="set-row"><div><b data-i18n="set.pref.compact">Affichage compact</b><small data-i18n="set.pref.compactHint">Réduit les espacements des cartes</small></div><label class="switch"><input type="checkbox" data-set="compact"><i></i></label></div>
+            <button type="button" class="btn btn-ghost" id="resetPrefs" style="margin-top:14px"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="set.reset">Restaurer les paramètres par défaut</span></button>
+          </article>
+
+          <article class="card">
+            <div class="card-h"><h3><svg class="ic"><use href="#i-logout"/></svg><span data-i18n="set.session.title">Session</span></h3></div>
+            <p class="muted small" data-i18n="set.session.text">Vous serez redirigé vers la page de connexion. Vos préférences restent enregistrées sur cet appareil.</p>
+            <button type="button" class="btn btn-danger" id="setLogout" style="margin-top:14px"><svg class="ic"><use href="#i-logout"/></svg><span data-i18n="top.signOut">Se déconnecter</span></button>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ UTILISATEURS ============ -->
+      <section class="view" id="view-users">
+        <div class="view-head"><div><h1 data-i18n="nav.users">Utilisateurs</h1><p class="muted" data-i18n="users.sub">Comptes ayant accès à ÉcoSentinelle IoT.</p></div></div>
+        <article class="card">
+          <div class="card-h"><h3><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="users.invite">Inviter un utilisateur</span></h3></div>
+          <form class="invite" id="inviteForm" novalidate>
+            <input class="inp" id="invName" type="text" placeholder="Nom complet" data-i18n-placeholder="set.prof.name" aria-label="Nom complet" data-i18n-aria-label="set.prof.name" autocomplete="off">
+            <input class="inp" id="invEmail" type="email" placeholder="adresse@exemple.com" aria-label="Adresse e-mail" data-i18n-aria-label="set.prof.email" autocomplete="off">
+            <select class="sel" id="invRole" aria-label="Rôle" data-i18n-aria-label="set.prof.role"><option value="Utilisateur" data-i18n="role.user">Utilisateur</option><option value="Administrateur" data-i18n="role.admin">Administrateur</option></select>
+            <button type="submit" class="btn btn-primary" data-i18n="users.inviteBtn">Inviter</button>
+          </form>
+          <p class="form-msg" id="invMsg" role="alert"></p>
+        </article>
+        <article class="card" style="margin-top:20px">
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th data-i18n="users.col.user">Utilisateur</th><th data-i18n="set.prof.role">Rôle</th><th data-i18n="users.col.login">Connexion</th><th data-i18n="users.col.created">Créé le</th><th data-i18n="users.col.state">État</th><th></th></tr></thead>
+              <tbody id="userTable"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ===== Mon profil ===== -->
+<dialog class="modal" id="profileDlg" aria-labelledby="pmTitle">
+  <div class="modal-h"><h3 id="pmTitle"><svg class="ic"><use href="#i-user"/></svg><span data-i18n="acct.profile">Mon profil</span></h3><button type="button" class="icon-btn" data-close aria-label="Fermer" data-i18n-aria-label="common.close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="modal-b">
+    <div class="pm-photo">
+      <span class="avatar avatar-xl" id="pmAvatar"></span>
+      <div class="pm-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="pmPick"><svg class="ic"><use href="#i-plus"/></svg><span id="pmPickLbl">Ajouter une photo</span></button>
+        <button type="button" class="btn btn-danger btn-sm" id="pmRemove"><svg class="ic"><use href="#i-trash"/></svg><span data-i18n="common.delete">Supprimer</span></button>
+        <input type="file" id="pmFile" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <p class="pm-hint" id="pmHint">JPG, PNG ou WebP · 5 Mo maximum</p>
+    </div>
+    <div class="fld"><label for="pmName" data-i18n="pm.name">Nom et prénom</label><input class="inp" id="pmName" type="text" autocomplete="name" maxlength="80"></div>
+    <div class="fld"><label for="pmEmail" data-i18n="set.prof.email">Adresse e-mail</label><input class="inp" id="pmEmail" type="email" readonly></div>
+    <p class="form-msg" id="pmMsg" role="alert"></p>
+    <p class="backend-note"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="pm.note">Mode démo : la photo et le nom sont enregistrés dans ce navigateur. Leur synchronisation entre appareils nécessitera le backend Flask.</span></p>
+  </div>
+  <div class="modal-f">
+    <button type="button" class="btn btn-ghost" data-close data-i18n="common.cancel">Annuler</button>
+    <button type="button" class="btn btn-primary" id="pmSave" data-i18n="pm.save">Enregistrer les modifications</button>
+  </div>
+</dialog>
+
+<!-- ===== Paramètres du compte ===== -->
+<dialog class="modal" id="accountDlg" aria-labelledby="amTitle">
+  <div class="modal-h"><h3 id="amTitle"><svg class="ic"><use href="#i-sliders"/></svg><span data-i18n="acct.settings">Paramètres du compte</span></h3><button type="button" class="icon-btn" data-close aria-label="Fermer" data-i18n-aria-label="common.close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="modal-b">
+    <dl class="am-info">
+      <div><dt data-i18n="set.prof.email">Adresse e-mail</dt><dd id="amEmail"></dd></div>
+      <div><dt data-i18n="set.prof.role">Rôle</dt><dd id="amRole"></dd></div>
+      <div><dt data-i18n="am.provider">Type de connexion</dt><dd id="amProvider"></dd></div>
+      <div><dt data-i18n="am.since">Membre depuis</dt><dd id="amSince"></dd></div>
+      <div><dt data-i18n="am.lastLogin">Dernière connexion</dt><dd id="amLastLogin"></dd></div>
+      <div><dt data-i18n="am.tz">Fuseau horaire</dt><dd id="amTz"></dd></div>
+    </dl>
+    <h4 class="am-sub"><svg class="ic"><use href="#i-lock"/></svg><span data-i18n="am.pwTitle">Modifier le mot de passe</span></h4>
+    <form id="pwForm" novalidate>
+      <div class="fld"><label for="pwCur" data-i18n="am.pwCur">Mot de passe actuel</label><input class="inp" id="pwCur" type="password" autocomplete="current-password"><p class="fld-err" id="pwCur-err"></p></div>
+      <div class="fld"><label for="pwNew" data-i18n="am.pwNew">Nouveau mot de passe</label><input class="inp" id="pwNew" type="password" autocomplete="new-password"><p class="fld-err" id="pwNew-err"></p></div>
+      <div class="fld"><label for="pwNew2" data-i18n="am.pwNew2">Confirmer le nouveau mot de passe</label><input class="inp" id="pwNew2" type="password" autocomplete="new-password"><p class="fld-err" id="pwNew2-err"></p></div>
+      <p class="form-msg" id="pwMsg" role="alert"></p>
+      <button type="submit" class="btn btn-primary" id="pwSubmit" data-i18n="am.pwSubmit">Mettre à jour le mot de passe</button>
+    </form>
+    <p class="backend-note" id="pwSocial" hidden><svg class="ic"><use href="#i-info"/></svg><span data-i18n="am.social">Ce compte utilise un fournisseur externe : son mot de passe n'est pas géré ici.</span></p>
+  </div>
+</dialog>
+
+<!-- ===== Confirmation (déconnexion, restauration des paramètres) ===== -->
+<dialog class="modal modal-sm" id="confirmDlg" aria-labelledby="cfTitle" aria-describedby="cfText">
+  <div class="modal-h"><h3 id="cfTitle"></h3><button type="button" class="icon-btn" data-close aria-label="Fermer" data-i18n-aria-label="common.close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="modal-b"><p id="cfText" class="muted"></p></div>
+  <div class="modal-f">
+    <button type="button" class="btn btn-ghost" data-close data-i18n="common.cancel">Annuler</button>
+    <button type="button" class="btn btn-primary" id="cfOk"></button>
+  </div>
+</dialog>
+
+<div id="toastWrap" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/i18n.js"></script>
+<script src="js/clock.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/env-data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/env-cards.js"></script>
+<script src="js/env-forecast.js"></script>
+<script src="js/env-charts.js"></script>
+<script src="js/notify.js"></script>
+<script src="js/pwa.js" defer></script>
+</body>
+</html>

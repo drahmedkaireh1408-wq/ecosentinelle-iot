@@ -1,0 +1,24 @@
+ # Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+_pycache_/
+*.pyc
+
+# Données locales
+instance/
+*.db
+
+# Éditeurs
+.vscode/
+.idea/
+
+# Windows
+Thumbs.db
+*.lnk
