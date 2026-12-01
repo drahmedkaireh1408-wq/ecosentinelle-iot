@@ -91,6 +91,9 @@ class Config:
         self.SMTP_PASSWORD = _env("SMTP_PASSWORD")
         self.MAIL_FROM = _env("MAIL_FROM")
         self.SMTP_TIMEOUT = int(_env("SMTP_TIMEOUT", 20))
+        # « resend » : envoi par l'API HTTPS de Resend (serveur sans SMTP sortant) ; toute autre valeur : SMTP (PC local)
+        self.MAIL_PROVIDER = (_env("MAIL_PROVIDER", "smtp") or "smtp").strip().lower()
+        self.RESEND_API_KEY = _env("RESEND_API_KEY")
         self.RESET_TOKEN_MINUTES = 15          # lien de réinitialisation : 15 minutes, usage unique
         self.VERIFY_TOKEN_HOURS = 24           # ancien lien de vérification (encore accepté jusqu'à expiration)
         self.VERIFY_CODE_MINUTES = 5           # code de vérification à 6 chiffres : 5 minutes

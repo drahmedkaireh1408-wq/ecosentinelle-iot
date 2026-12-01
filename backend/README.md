@@ -104,6 +104,10 @@ Variables dans `backend/.env` : `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587` (STA
 `SMTP_PASSWORD` (mot de passe d'application Google), `MAIL_FROM`. Sans elles, inscription et « mot de passe oublié »
 répondent 503 (`smtp_not_configured`) ; un refus du serveur SMTP répond 502 (`smtp_failed`). Aucun envoi n'est simulé.
 
+Sur un serveur dont le SMTP sortant est bloqué : `MAIL_PROVIDER=resend` et `RESEND_API_KEY` (avec `MAIL_FROM` sur un
+domaine vérifié chez Resend). Les e-mails partent alors par `POST https://api.resend.com/emails` ; les variables
+`SMTP_*` sont ignorées. Sans `MAIL_PROVIDER` (ou toute autre valeur), l'envoi SMTP est inchangé.
+
 | Route | Rôle |
 |---|---|
 | `POST /api/auth/register` | crée le compte (non vérifié) et envoie le lien `#verify=` (24 h) |

@@ -1,8 +1,11 @@
-"""Envoi RÉEL d'e-mails par SMTP (Gmail : smtp.gmail.com, port 587, STARTTLS).
+"""Envoi RÉEL d'e-mails, par SMTP (Gmail : smtp.gmail.com, port 587, STARTTLS) ou par l'API HTTPS de Resend.
 
-- Identifiants lus uniquement dans backend/.env : SMTP_USERNAME, SMTP_PASSWORD (mot de passe d'application Google), MAIL_FROM.
+- MAIL_PROVIDER=resend : POST https://api.resend.com/emails (Authorization: Bearer RESEND_API_KEY), utile sur un
+  serveur dont les ports SMTP sortants sont bloqués. Toute autre valeur (défaut) : SMTP, comme sur le PC local.
+- Identifiants lus uniquement dans backend/.env : SMTP_USERNAME, SMTP_PASSWORD (mot de passe d'application Google),
+  ou RESEND_API_KEY ; MAIL_FROM dans les deux cas.
 - Rien n'est simulé : sans identifiants -> MailNotConfigured (HTTP 503) ; refus du serveur -> MailSendError (HTTP 502).
-- Un envoi n'est considéré comme réussi que si le serveur SMTP a accepté le message pour le destinataire.
+- Un envoi n'est considéré comme réussi que si le serveur (SMTP ou Resend) a accepté le message.
 """
 import html
 import smtplib
@@ -10,9 +13,17 @@ import ssl
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
+import requests
 from flask import current_app
 
 REQUIRED = ("SMTP_USERNAME", "SMTP_PASSWORD", "MAIL_FROM")
+REQUIRED_RESEND = ("RESEND_API_KEY", "MAIL_FROM")
+RESEND_URL = "https://api.resend.com/emails"
+
+
+def uses_resend(cfg=None):
+    cfg = cfg or current_app.config
+    return (cfg.get("MAIL_PROVIDER") or "smtp").strip().lower() == "resend"
 
 
 class MailNotConfigured(Exception):
@@ -32,7 +43,7 @@ class MailSendError(Exception):
 
 def missing_settings(cfg=None):
     cfg = cfg or current_app.config
-    return [k for k in REQUIRED if not cfg.get(k)]
+    return [k for k in (REQUIRED_RESEND if uses_resend(cfg) else REQUIRED) if not cfg.get(k)]
 
 
 def is_configured():
@@ -71,6 +82,41 @@ def smtp_send(cfg, msg):
         raise MailSendError("destinataire refusé")
 
 
+def resend_send(cfg, msg):
+    """Envoi par l'API HTTPS de Resend (certificat vérifié par requests). Le message déjà construit fournit les champs.
+    Coupure réseau -> ConnectionError (une nouvelle tentative, comme en SMTP) ; réponse non 2xx -> MailSendError."""
+    payload = {
+        "from": cfg["MAIL_FROM"],
+        "to": [msg["To"]],
+        "subject": msg["Subject"],
+        "html": msg.get_body(("html",)).get_content(),
+        "text": msg.get_body(("plain",)).get_content(),
+    }
+    if msg["Bcc"]:
+        payload["bcc"] = [a.strip() for a in msg["Bcc"].split(",") if a.strip()]
+    try:
+        r = requests.post(RESEND_URL, json=payload, timeout=cfg.get("SMTP_TIMEOUT", 20),
+                          headers={"Authorization": f"Bearer {cfg['RESEND_API_KEY']}"})
+    except (requests.ConnectionError, requests.Timeout) as e:
+        raise ConnectionError(f"Resend injoignable ({e.__class__.__name__})") from None
+    if 200 <= r.status_code < 300:
+        return
+    if r.status_code in (401, 403):
+        current_app.logger.error("Resend : clé refusée (HTTP %s). Vérifiez RESEND_API_KEY et le domaine de MAIL_FROM.",
+                                 r.status_code)
+        raise MailSendError("clé Resend refusée", transient=True)
+    if r.status_code == 429 or r.status_code >= 500:
+        current_app.logger.error("Resend : service indisponible (HTTP %s).", r.status_code)
+        raise MailSendError(f"Resend HTTP {r.status_code}", transient=True)
+    # 400 / 422 : requête refusée (adresse invalide, expéditeur non vérifié…) ; le message d'erreur ne contient pas la clé
+    try:
+        detail = (r.json() or {}).get("message", "")
+    except ValueError:
+        detail = ""
+    current_app.logger.error("Resend : envoi refusé (HTTP %s) %s", r.status_code, str(detail)[:200])
+    raise MailSendError(f"Resend HTTP {r.status_code}")
+
+
 def send(to, subject, text, html_body, bcc=None):
     """bcc : destinataires en copie cachée (smtplib retire l'en-tête Bcc avant l'envoi : aucune adresse divulguée)."""
     require_configured()
@@ -85,13 +131,15 @@ def send(to, subject, text, html_body, bcc=None):
     msg["Message-ID"] = make_msgid(domain=cfg["MAIL_FROM"].split("@")[-1].strip("> "))
     msg.set_content(text)
     msg.add_alternative(html_body, subtype="html")
-    sender = current_app.extensions.get("mail_sender", smtp_send)  # remplaçable uniquement par les tests
+    provider = "Resend" if uses_resend(cfg) else "SMTP"
+    default_sender = resend_send if provider == "Resend" else smtp_send
+    sender = current_app.extensions.get("mail_sender", default_sender)  # remplaçable uniquement par les tests
     try:
         try:
             sender(cfg, msg)
         except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, ConnectionError, TimeoutError) as e:
             # Gmail coupe parfois la connexion (« Connection unexpectedly closed ») : une seule nouvelle tentative
-            current_app.logger.warning("SMTP : connexion coupée (%s), nouvelle tentative.", e.__class__.__name__)
+            current_app.logger.warning("%s : connexion coupée (%s), nouvelle tentative.", provider, e.__class__.__name__)
             sender(cfg, msg)
     except MailSendError:
         raise
@@ -103,9 +151,9 @@ def send(to, subject, text, html_body, bcc=None):
         current_app.logger.error("SMTP : destinataire refusé.")
         raise MailSendError("destinataire refusé")
     except (smtplib.SMTPException, OSError) as e:
-        current_app.logger.error("SMTP : échec de l'envoi (%s).", e.__class__.__name__)
+        current_app.logger.error("%s : échec de l'envoi (%s).", provider, e.__class__.__name__)
         raise MailSendError(e.__class__.__name__, transient=True)
-    current_app.logger.info("E-mail « %s » accepté par le serveur SMTP.", subject)
+    current_app.logger.info("E-mail « %s » accepté par %s.", subject, "Resend" if provider == "Resend" else "le serveur SMTP")
 
 
 # ---------------------------------------------------------------- modèles de messages (fr / en)
