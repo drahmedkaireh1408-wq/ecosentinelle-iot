@@ -7,7 +7,7 @@ import logging
 import re
 from logging.handlers import RotatingFileHandler
 
-SECRET_KEYS = ("SMTP_PASSWORD", "SECRET_KEY", "DB_PASSWORD", "GOOGLE_CLIENT_SECRET")
+SECRET_KEYS = ("SMTP_PASSWORD", "RESEND_API_KEY", "SECRET_KEY", "DB_PASSWORD", "GOOGLE_CLIENT_SECRET")
 _secrets = set()
 # « password=… », « key: … » éventuels dans un message (ex. URL de base de données)
 _PATTERN = re.compile(r"(?i)((?:password|passwd|pwd|secret|x-device-key)\s*[=:]\s*)([^\s,;&'\"]+)")
