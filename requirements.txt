@@ -1,1 +1,13 @@
--r backend/requirements.txt
+Flask>=3.1,<4
+Flask-SQLAlchemy>=3.1,<4
+Flask-Migrate>=4.0,<5
+SQLAlchemy>=2.0,<3
+PyMySQL>=1.1,<2
+cryptography>=42
+Authlib>=1.3,<2
+requests>=2.31,<3
+python-dotenv>=1.0,<2
+tzdata>=2024.1
+APScheduler>=3.10,<4
+gunicorn>=22
+waitress>=3.0,<4
