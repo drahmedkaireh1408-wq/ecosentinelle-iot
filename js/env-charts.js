@@ -184,7 +184,6 @@ const EnviCharts = (() => {
       options: baseOpts([['y', 'hPa', {}]])
     }, ts, inPlace);
 
-    document.getElementById('chSim').hidden = !data.simulated;
   }
 
   /* ---------- Chargement ---------- */

@@ -94,6 +94,72 @@ def test_history_aggregates_without_inventing(api, device):
     assert api.get("/api/history?range=1an").status_code == 400
 
 
+def _post_minute(client, headers, minutes_ago, rain, mid=None, **extra):
+    t = int((time.time() - minutes_ago * 60) * 1000)
+    body = {"t": t, "rain": rain, "temp": 30.0, "hum": 60, "aqi": 80, "wind": 12.5, "dir": 90, "press": 1010.0, **extra}
+    if mid:
+        body["mid"] = mid
+    return client.post("/api/measures", json=body, headers=headers)
+
+
+def test_current_rain_dry_period_is_zero_not_invented(api, client, device, device_headers):
+    api.register()
+    assert api.get("/api/current").get_json()["rain"] is None        # aucune mesure : rien d'inventé
+    for m in range(5):
+        _post_minute(client, device_headers, m, 0.0)
+    cur = api.get("/api/current").get_json()
+    assert cur["rain"] == 0.0 and cur["rainRate"] == 0.0 and cur["rainInterval"] == 0.0
+
+
+def test_current_rain_is_last_hour_cumulative(api, client, device, device_headers):
+    """Cumul exact sur 60 min : mesures plus anciennes exclues ; intensité = 10 dernières min × 6."""
+    api.register()
+    _post_minute(client, device_headers, 90, 5.0)                     # hors de la dernière heure
+    for m, mm in ((50, 0.2), (30, 0.4), (8, 0.3), (4, 0.5), (1, 0.1)):
+        assert _post_minute(client, device_headers, m, mm).status_code == 201
+    cur = api.get("/api/current").get_json()
+    assert cur["rain"] == 1.5                                         # 0.2 + 0.4 + 0.3 + 0.5 + 0.1
+    assert cur["rainRate"] == 5.4                                     # (0.3 + 0.5 + 0.1) × 6
+    assert cur["rainInterval"] == 0.1                                 # dernière mesure
+    assert Measure.query.count() == 6                                 # la mesure ancienne reste en base
+
+
+def test_rain_resend_after_reconnection_is_not_double_counted(api, client, device, device_headers):
+    api.register()
+    for _ in range(3):                                                # même mesure renvoyée (file d'attente)
+        r = _post_minute(client, device_headers, 2, 0.8, mid="mesure-pluie-0001")
+    assert r.status_code == 200 and r.get_json()["duplicate"] is True
+    assert Measure.query.count() == 1
+    assert api.get("/api/current").get_json()["rain"] == 0.8
+
+
+def test_history_has_all_seven_metrics_and_sums_rain(api, client, device, device_headers):
+    api.register()
+    for m, mm in ((14, 0.2), (13, 0.3), (12, 0.5)):                   # 24h : intervalles de 15 min
+        _post_minute(client, device_headers, m, mm)
+    rows = api.get("/api/history?range=1h").get_json()
+    assert all({"t", "temp", "hum", "aqi", "press", "wind", "dir", "rain"} <= set(r) for r in rows)
+    assert round(sum(r["rain"] for r in rows), 2) == 1.0              # 1 point par minute : valeurs brutes
+    rows24 = api.get("/api/history?range=24h").get_json()
+    assert round(sum(r["rain"] for r in rows24), 2) == 1.0            # agrégé : somme, pas moyenne
+    assert all(r["wind"] == 12.5 and r["dir"] == 90 and r["press"] == 1010.0 for r in rows24)
+
+
+def test_history_7j_rain_from_hourly_summaries_without_double_count(api, device):
+    """7 j : heures terminées lues dans hourly_summaries (moyenne × nombre = cumul), heure en cours en brut."""
+    from app.tasks.jobs import compute_hourly_summaries
+    api.register()
+    now = utcnow()
+    for minutes in (125, 124, 123):                                   # heure terminée
+        db.session.add(Measure(device_id="ESP32-01", recorded_at=now - timedelta(minutes=minutes), rain=0.4))
+    db.session.commit()
+    compute_hourly_summaries(hours_back=6)
+    db.session.add(Measure(device_id="ESP32-01", recorded_at=now - timedelta(seconds=30), rain=0.1))
+    db.session.commit()
+    rows = api.get("/api/history?range=7j").get_json()
+    assert round(sum(r["rain"] or 0 for r in rows), 2) == 1.3         # 3 × 0.4 + 0.1
+
+
 def test_forecast_empty_until_a_model_exists(api):
     api.register()
     fc = api.get("/api/forecast?horizon=24h").get_json()

@@ -55,3 +55,29 @@ def test_profile_timezone_validation(api):
     r = api.patch("/api/auth/profile", {"timezone": "Pas/UnFuseau"})
     assert r.status_code == 400 and r.get_json()["field"] == "timezone"
     assert api.patch("/api/auth/profile", {"timezone": None}).get_json()["user"]["timezone"] is None
+
+
+def test_profile_country_and_timezone_persist_after_relogin(api):
+    api.register()
+    r = api.patch("/api/auth/profile", {"country": "AE", "timezone": "Asia/Dubai"})
+    assert r.status_code == 200 and r.get_json()["user"]["country"] == "AE"
+    api.post("/api/auth/logout")
+    u = api.login_with({"email": "amina@test.dj", "password": "MotDePasse#2026", "timezone": "Europe/Paris"}).get_json()["user"]
+    assert u["country"] == "AE" and u["timezone"] == "Asia/Dubai"       # restaurés après reconnexion
+
+
+def test_profile_country_validation(api):
+    api.register()
+    for bad in ("XX", "fr", "FRA", 12):
+        r = api.patch("/api/auth/profile", {"country": bad})
+        assert r.status_code == 400 and r.get_json()["field"] == "country", bad
+    assert api.patch("/api/auth/profile", {"country": None}).get_json()["user"]["country"] is None
+
+
+def test_country_timezones_endpoint(api):
+    assert api.get("/api/auth/timezones").status_code == 401                # session requise
+    api.register()
+    m = api.get("/api/auth/timezones").get_json()["countries"]
+    assert m["DJ"] == ["Africa/Djibouti"] and m["FR"] == ["Europe/Paris"]
+    assert m["AE"] == ["Asia/Dubai"] and m["IN"] == ["Asia/Kolkata"]
+    assert len(m["US"]) > 1 and "America/New_York" in m["US"]          # plusieurs fuseaux : choix de la ville

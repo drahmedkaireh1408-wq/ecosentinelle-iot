@@ -69,7 +69,10 @@ const EnviApi = (() => {
   /** Réponse brute de /api/current -> instantané normalisé (aussi utilisé par EnviEnv, sans nouvelle requête). */
   function normalizeCurrent(j) {
     if (!j || typeof j !== 'object' || Array.isArray(j)) throw new ApiError('format', 'Format inattendu : /api/current');
-    return { ...point({ ...j, t: j.t ?? Date.now() }), simulated: false, sensors: j.sensors && typeof j.sensors === 'object' ? j.sensors : {} };
+    const n = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+    // rain = cumul de la dernière heure ; rainRate = intensité (mm/h) ; rainInterval = dernière mesure (mm)
+    return { ...point({ ...j, t: j.t ?? Date.now() }), rainRate: n(j.rainRate), rainInterval: n(j.rainInterval),
+      simulated: false, sensors: j.sensors && typeof j.sensors === 'object' ? j.sensors : {} };
   }
 
   /** Mesures actuelles. */
@@ -129,17 +132,15 @@ const safeUpdate = (name, fn) => Promise.resolve().then(fn).then(() => true, e =
 function updateCards() { return safeUpdate('updateCards', () => typeof EnviCards !== 'undefined' && EnviCards.refresh()); }
 /** Recharge les graphiques (période actuellement choisie). */
 function updateCharts() { return safeUpdate('updateCharts', () => typeof EnviCharts !== 'undefined' && EnviCharts.refresh()); }
-/** Recharge les prévisions (horizon actuellement choisi). */
-function updateForecasts() { return safeUpdate('updateForecasts', () => typeof EnviForecast !== 'undefined' && EnviForecast.refresh()); }
 /**
  * Met à jour le centre de notifications météo : alertes du serveur (types rain | wind | storm),
- * mesures actuelles et prévisions. L'anti-répétition de 10 minutes s'applique.
+ * et mesures actuelles. L'anti-répétition de 10 minutes s'applique.
  */
 function updateNotifications() {
   return safeUpdate('updateNotifications', async () => {
     if (typeof EnviNotify === 'undefined') return;
     const N = EnviNotify;
-    const [alerts, fc] = await Promise.allSettled([getAlerts(), getForecasts(NOTIFY_THRESHOLDS.forecastHorizon)]);
+    const [alerts] = await Promise.allSettled([getAlerts()]);
     if (alerts.status === 'fulfilled') {
       alerts.value.forEach(a => {
         if (!N.TYPES.includes(a.type) || !N.LEVELS.includes(a.level)) return; // autres alertes : page « Alertes »
@@ -147,7 +148,6 @@ function updateNotifications() {
       });
     }
     N.check(EnviEnv.current());
-    if (fc.status === 'fulfilled') N.checkForecast(fc.value);
     if (typeof EnviNotifyCenter !== 'undefined') EnviNotifyCenter.render();
     if (alerts.status === 'rejected') throw alerts.reason;
   });

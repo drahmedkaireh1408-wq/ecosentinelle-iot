@@ -27,6 +27,7 @@ class User(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
     last_login_at = db.Column(db.DateTime)               # dernière connexion réussie
     timezone = db.Column(db.String(64))                  # fuseau IANA, ex. « Africa/Djibouti »
+    country = db.Column(db.String(2))                    # pays de résidence, code ISO 3166-1 alpha-2, ex. « DJ »
     email_verified_at = db.Column(db.DateTime)           # NULL : adresse non vérifiée, connexion refusée
     # compte désactivé par un administrateur : connexion refusée, sessions en cours fermées
     is_active = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
@@ -51,7 +52,7 @@ class User(db.Model):
             "id": self.id, "name": self.name, "email": self.email, "role": self.role.label if self.role else None,
             "permissions": self.permission_codes, "provider": self.provider,
             "photo": self.photo or self.provider_photo or "", "created": to_ms(self.created_at),
-            "lastLogin": to_ms(self.last_login_at), "timezone": self.timezone,
+            "lastLogin": to_ms(self.last_login_at), "timezone": self.timezone, "country": self.country,
             "emailVerified": self.email_verified_at is not None, "active": bool(self.is_active),
             "has_password": bool(self.pass_hash),
             "googleLinked": any(i.provider == "google" for i in self.identities),

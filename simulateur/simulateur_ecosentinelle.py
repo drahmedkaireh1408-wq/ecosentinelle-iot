@@ -120,13 +120,79 @@ class Queue:
         return len(self.items)
 
 
+# ------------------------------------------------------------------ précipitations simulées
+# Champ « rain » envoyé : hauteur d'eau (mm) tombée PENDANT l'intervalle écoulé depuis la mesure précédente
+# (60 s par défaut), comme un pluviomètre. Le serveur en fait le cumul sur 60 min et l'intensité en mm/h.
+# Classes d'intensité (mm/h, usage météorologique courant) : faible < 2,5 ; modérée 2,5 à 7,6 ; forte > 7,6.
+RAIN_CLASSES = {"faible": (0.5, 2.5), "moderee": (2.5, 7.6), "forte": (7.6, 25.0)}
+RAIN_WEIGHTS = (("faible", 0.55), ("moderee", 0.30), ("forte", 0.15))
+RAIN_DURATION_MIN = (10, 60)     # durée d'un épisode pluvieux (minutes)
+DRY_MIN = (30, 240)              # période sèche minimale après un épisode (minutes)
+RAIN_START_PER_HOUR = 0.25       # probabilité qu'un épisode démarre, par heure de période sèche écoulée
+DEMO_DURATION_MIN = 30           # épisode de démonstration (--demo-pluie ou signal SIGUSR1)
+
+
+class Rain:
+    """Épisodes pluvieux continus : montée, plateau puis décrue (enveloppe sinusoïdale) autour d'une intensité de
+    pointe, avec une variation lissée d'une minute à l'autre ; périodes sèches à 0.0 mm entre les épisodes.
+    Le reliquat d'arrondi est reporté sur la mesure suivante : la somme envoyée est exactement la pluie simulée."""
+
+    def __init__(self):
+        self.episode = None                                   # {"cls", "peak", "duration", "elapsed", "demo"}
+        self.dry_left = random.uniform(*DRY_MIN) * 60         # secondes de sécheresse garanties au démarrage
+        self.rate = 0.0                                       # intensité instantanée (mm/h)
+        self.carry = 0.0                                      # reliquat d'arrondi (mm)
+        self.demo_request = None                              # classe demandée pour un épisode de démonstration
+
+    def start(self, cls, duration_min, demo=False):
+        lo, hi = RAIN_CLASSES[cls]
+        peak = hi if demo else random.uniform(lo, hi)
+        self.episode = {"cls": cls, "peak": peak, "duration": duration_min * 60, "elapsed": 0.0, "demo": demo}
+        tag = "SIMULATION DE DÉMONSTRATION — " if demo else ""
+        log.info("%sÉpisode pluvieux %s : pointe %.1f mm/h, durée %d min.", tag, cls, peak, duration_min)
+
+    def step(self, dt):
+        """Avance de dt secondes ; renvoie les mm tombés pendant cet intervalle (0.0 en période sèche)."""
+        if self.demo_request:
+            self.start(self.demo_request, DEMO_DURATION_MIN, demo=True)
+            self.demo_request = None
+        if self.episode is None:
+            self.dry_left -= dt
+            if self.dry_left <= 0 and random.random() < RAIN_START_PER_HOUR * dt / 3600:
+                cls = random.choices([c for c, _ in RAIN_WEIGHTS], [w for _, w in RAIN_WEIGHTS])[0]
+                self.start(cls, random.randint(*RAIN_DURATION_MIN))
+            else:
+                self.rate, self.carry = 0.0, 0.0
+                return 0.0
+        e = self.episode
+        e["elapsed"] += dt
+        f = min(e["elapsed"] / e["duration"], 1.0)
+        target = e["peak"] * math.sin(math.pi * f) ** 0.7       # 0 au début et à la fin de l'épisode
+        # variation lissée (pas de saut brutal d'une minute à l'autre)
+        self.rate = max(0.0, self.rate + (target - self.rate) * 0.4 + random.gauss(0, e["peak"] * 0.04))
+        if f >= 1.0:
+            log.info("%sFin de l'épisode pluvieux %s.", "SIMULATION DE DÉMONSTRATION — " if e["demo"] else "", e["cls"])
+            self.episode, self.rate = None, 0.0
+            self.dry_left = random.uniform(*DRY_MIN) * 60
+        self.carry += self.rate * dt / 3600
+        mm = round(self.carry, 2)
+        self.carry -= mm
+        return mm if mm > 0 else 0.0     # jamais de valeur négative ni de « -0.0 »
+
+    def describe(self):
+        if self.episode is None:
+            return "sec"
+        return f"{'DÉMO ' if self.episode['demo'] else ''}{self.episode['cls']} {self.rate:.1f} mm/h"
+
+
 # ------------------------------------------------------------------ valeurs simulées (climat type Djibouti)
 class Weather:
     """Marche aléatoire lissée autour d'un cycle journalier : valeurs plausibles et continues d'un envoi à l'autre."""
 
-    def __init__(self):
+    def __init__(self, interval=60):
         self.aqi, self.wind, self.dir, self.press = 80.0, 15.0, 90.0, 1010.0
-        self.raining = 0
+        self.interval = interval
+        self.rain = Rain()
 
     @staticmethod
     def _clamp(metric, v):
@@ -142,11 +208,7 @@ class Weather:
         self.wind += random.gauss(0, 1.5) + (15 - self.wind) * 0.05
         self.dir = (self.dir + random.gauss(0, 8)) % 360
         self.press += random.gauss(0, 0.1) + (1010 - self.press) * 0.02
-        if self.raining:
-            self.raining -= 1
-        elif random.random() < 0.01:                          # averse rare : quelques minutes
-            self.raining = random.randint(3, 15)
-        rain = round(random.uniform(0.1, 2.0), 1) if self.raining else 0.0
+        rain = self.rain.step(self.interval)                  # mm tombés pendant l'intervalle
         values = {"temp": round(temp, 1), "hum": round(hum, 1), "aqi": round(self.aqi),
                   "wind": round(max(self.wind, 0), 1), "dir": int(round(self.dir)) % 360,
                   "rain": rain, "press": round(self.press, 1)}
@@ -196,7 +258,7 @@ def _id(body):
 
 def _summary(v):
     return (f"temp {v['temp']} °C, hum {v['hum']} %, aqi {v['aqi']}, vent {v['wind']} km/h {v['dir']}°, "
-            f"pluie {v['rain']} mm, pression {v['press']} hPa")
+            f"pluie {v['rain']} mm/intervalle, pression {v['press']} hPa")
 
 
 # ------------------------------------------------------------------ boucle principale
@@ -204,7 +266,11 @@ def run(args):
     headers, device_id = load_headers(args.headers)
     queue = Queue(args.queue)
     log.info("Module %s -> %s, toutes les %d s (Ctrl+C pour arrêter).", device_id, args.url, args.interval)
-    weather = Weather()
+    weather = Weather(args.interval)
+    if args.demo_pluie:
+        weather.rain.demo_request = args.demo_pluie
+    if hasattr(signal, "SIGUSR1"):   # « kill -USR1 <pid> » : épisode de démonstration sans redémarrer
+        signal.signal(signal.SIGUSR1, lambda *_: setattr(weather.rain, "demo_request", args.demo_pluie or "forte"))
     sent = failed = 0
     was_down = False
     next_run = time.monotonic()
@@ -212,6 +278,8 @@ def run(args):
         # mesure horodatée (ms UTC) + identifiant unique : conservée telle quelle jusqu'à sa livraison
         queue.items.append({"mid": str(uuid.uuid4()), "t": int(time.time() * 1000), **weather.sample()})
         queue.save()
+        if weather.rain.episode is not None:
+            log.info("Pluie : %s.", weather.rain.describe())
         delivered = 0
         for _ in range(min(len(queue), MAX_RESEND_PER_CYCLE)):
             if stop.is_set():
@@ -256,6 +324,10 @@ def main():
     p.add_argument("--interval", type=int, default=60, help="secondes entre deux mesures (défaut : 60)")
     p.add_argument("--timeout", type=float, default=10, help="délai maximal d'une requête en secondes")
     p.add_argument("--once", action="store_true", help="une seule mesure puis arrêt (test)")
+    p.add_argument("--demo-pluie", nargs="?", const="forte", choices=sorted(RAIN_CLASSES),
+                   help="SIMULATION : déclenche immédiatement un épisode pluvieux de démonstration "
+                        f"({DEMO_DURATION_MIN} min, défaut : forte) pour tester les alertes ; "
+                        "aussi possible en cours d'exécution avec « kill -USR1 <pid> »")
     args = p.parse_args()
     if args.interval < 5:
         p.error("--interval doit être d'au moins 5 secondes.")

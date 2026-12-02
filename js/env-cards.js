@@ -60,6 +60,7 @@ const EnviCards = (() => {
         </div>
         <div class="env-val"><b data-v>—</b><span data-u></span></div>
         ${d.note ? `<p class="env-note">${esc(t(d.note))}</p>` : ''}
+        ${d.key === 'rain' ? '<p class="env-note" data-rx hidden></p>' : ''}
         <div class="env-meta">
           <span class="env-time"><small>${esc(t('env.lastMeasure'))}</small><time data-t>—</time></span>
           <span class="pill" data-s title="${esc(t('env.stateTitle'))}"></span>
@@ -85,6 +86,14 @@ const EnviCards = (() => {
       const has = Number.isFinite(v);
       card.querySelector('[data-v]').textContent = has ? (d.compass ? `${t('env.c.' + E.sectorOf(v))} · ${d.val(v)}` : d.val(v)) : t('env.noValue');
       card.querySelector('[data-u]').textContent = has ? (d.compass ? '°' : d.unit()) : '';
+      const rx = card.querySelector('[data-rx]');
+      if (rx) { // pluie : intensité et dernière mesure, seulement si le serveur les a calculées
+        const parts = [];
+        if (Number.isFinite(snap.rainRate)) parts.push(t('env.rainRate', { v: snap.rainRate.toFixed(1) }));
+        if (Number.isFinite(snap.rainInterval)) parts.push(t('env.rainInterval', { v: snap.rainInterval.toFixed(1) }));
+        rx.textContent = parts.join(' · ');
+        rx.hidden = !parts.length;
+      }
       const time = card.querySelector('[data-t]');
       time.textContent = fmtDate(snap.t);
       time.dateTime = new Date(snap.t).toISOString();

@@ -102,7 +102,7 @@
     setAvatar($('#acctAvatar'), u.name, photo); setAvatar($('#acctMenuAvatar'), u.name, photo);
     $('#acctName').textContent = $('#acctMenuName').textContent = u.name;
     $('#acctEmail').textContent = $('#acctMenuEmail').textContent = u.email;
-    // salutation selon l'heure de Djibouti (Africa/Djibouti), mise à jour automatiquement par js/clock.js
+    // salutation selon l'heure locale de l'utilisateur (fuseau du profil), mise à jour automatiquement par js/clock.js
     $('#greeting').dataset.name = u.name.split(' ')[0];
     EnviClock.refresh();
   }
@@ -286,6 +286,8 @@
     d = d.charAt(0).toUpperCase() + d.slice(1);
     $('#dateLabel').textContent = d;
     $('#timeLabel').textContent = n.toLocaleTimeString(loc(), TZ());
+    const chip = $('.clock-chip'), title = `${t('top.clockTitle')} · ${EnviTime.zone().replace(/_/g, ' ')}`;
+    if (chip && chip.title !== title) chip.title = title;
     $$('#worldClocks [data-tz]').forEach(el => {
       const tz = el.dataset.tz;
       el.querySelector('.wc-time').textContent = n.toLocaleTimeString(loc(), { timeZone: tz, hour: '2-digit', minute: '2-digit' });
@@ -327,17 +329,34 @@
      Graphiques
      ===================================================== */
   const charts = {};
+  /* Les 7 grandeurs, chacune sur un axe adapté à son unité :
+     y (gauche) = °C, %, AQI, km/h · y1 = hPa · yDir = ° (0-360) · yRain = mm */
   const SERIES = [
     { k: 'temp', color: '#ef4444' },
     { k: 'hum', color: '#2563eb' },
     { k: 'aqi', color: '#16a34a' },
-    { k: 'press', color: '#7c3aed', axis: 'y1' }
+    { k: 'press', color: '#7c3aed', axis: 'y1' },
+    { k: 'wind', color: '#10b981' },
+    { k: 'dir', color: '#f59e0b', axis: 'yDir' },
+    { k: 'rain', color: '#0891b2', axis: 'yRain' }
   ];
   const seriesLabel = k => `${t('metric.' + k)} (${UNIT[k]()})`;
+  /* Précipitations de l'historique : chaque point est le cumul (mm) de sa tranche (15 min sur 24 h, 1 h sur 7 j,
+     6 h sur 30 j) ; la tranche est lue sur les horodatages réels, jamais supposée. */
+  function stepOf(pts) {
+    let m = Infinity;
+    for (let i = 1; i < pts.length; i++) { const dt = pts[i].t - pts[i - 1].t; if (dt > 0 && dt < m) m = dt; }
+    if (!Number.isFinite(m)) return '';
+    const min = Math.round(m / 60000);
+    return min < 60 ? `${min} min` : `${Math.round(min / 60)} h`;
+  }
+  const rainLabel = pts => { const s = stepOf(pts); return s ? t('chart.rainPer', { s }) : seriesLabel('rain'); };
+  // direction : angle circulaire (359° voisin de 0°) -> points sans ligne, pour ne pas tracer de faux sauts
+  const DIR_POINTS = { showLine: false, pointRadius: 2.5, pointHoverRadius: 5 };
   const dataset = (s, pts, extra) => ({
     $k: s.k, label: seriesLabel(s.k), yAxisID: s.axis || 'y',
     data: pts.map(p => chartVal(s.k, p[s.k])),
-    borderColor: s.color, backgroundColor: s.color, ...extra
+    borderColor: s.color, backgroundColor: s.color, ...extra, ...(s.k === 'dir' ? DIR_POINTS : {})
   });
   function chartColors() {
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -351,6 +370,7 @@
   };
   const tipLabel = ctx => {
     const k = ctx.dataset.$k, dp = ctx.dataset.$dp !== undefined ? ctx.dataset.$dp : DP[k];
+    if (k === 'dir') return ` ${t('metric.dir')} : ${Math.round(ctx.parsed.y)}° ${cardinal(ctx.parsed.y)}`;
     return ` ${t('metric.' + k)} : ${ctx.parsed.y.toFixed(dp)} ${UNIT[k]()}`;
   };
   function baseOpts(withPress = true) {
@@ -364,10 +384,17 @@
       },
       scales: {
         x: { grid: { display: false }, ticks: { color: c.tick, maxTicksLimit: window.innerWidth < 600 ? 4 : 9, maxRotation: 0 } },
-        y: { suggestedMin: 0, suggestedMax: 100, grid: { color: c.grid }, ticks: { color: c.tick } }
+        y: { suggestedMin: 0, suggestedMax: 100, grid: { color: c.grid }, ticks: { color: c.tick },
+          title: { display: true, text: `${UNIT.temp()} · % · AQI · km/h`, color: c.tick } }
       }
     };
-    if (withPress) o.scales.y1 = { position: 'right', grid: { display: false }, ticks: { color: c.tick }, title: { display: true, text: 'hPa', color: c.tick } };
+    if (withPress) {
+      // axes de droite : pression, direction (0-360°) et précipitations, dans la couleur de leur courbe
+      const side = (color, text, extra) => ({ position: 'right', grid: { drawOnChartArea: false }, ticks: { color }, title: { display: true, text, color }, ...extra });
+      o.scales.y1 = side('#7c3aed', 'hPa');
+      o.scales.yDir = side('#f59e0b', '°', { min: 0, max: 360, ticks: { color: '#f59e0b', stepSize: 90, callback: v => v + '°' } });
+      o.scales.yRain = side('#0891b2', 'mm', { beginAtZero: true });
+    }
     if (!P.chartAnim) o.animation = false;
     return o;
   }
@@ -376,7 +403,7 @@
     const c = chartColors();
     Object.values(charts).forEach(ch => {
       if (!ch) return;
-      ['x', 'y', 'y1'].forEach(a => {
+      ['x', 'y'].forEach(a => { // axes de droite : couleur fixe de leur courbe
         const s = ch.options.scales && ch.options.scales[a];
         if (!s) return;
         s.ticks.color = c.tick;
@@ -431,7 +458,7 @@
         type: 'line',
         data: {
           labels: data.map(x => labelFor(x.t, p.kind)),
-          datasets: SERIES.map(s => dataset(s, data, { pointRadius: P.chartPoints && p.kind === '24h' ? 2.5 : 0, pointHoverRadius: 5, borderWidth: 2.2, tension: P.chartSmooth ? .4 : 0 }))
+          datasets: SERIES.map(s => dataset(s, data, { pointRadius: P.chartPoints && p.kind === '24h' ? 2.5 : 0, pointHoverRadius: 5, borderWidth: 2.2, tension: P.chartSmooth ? .4 : 0, ...(s.k === 'rain' ? { label: rainLabel(data) } : {}) }))
         },
         options: baseOpts()
       });
@@ -444,6 +471,9 @@
 
   /* ---------- Temps réel ---------- */
   let rtPaused = false;
+  // flux direct : les 7 grandeurs (précipitations = cumul de la dernière heure, axe « mm »)
+  const RT_SERIES = SERIES;
+  const rtLabel = k => (k === 'rain' ? t('csv.rainHour') : seriesLabel(k));
   function buildRT() {
     if (charts.rt) return;
     if (!hasChart()) { noChart('rtChart'); setDisabled(['rtPng'], true); return; }
@@ -453,7 +483,7 @@
       type: 'line',
       data: {
         labels: live.map(p => fmtHMS(p.t)),
-        datasets: SERIES.map(s => dataset(s, live, { pointRadius: 0, borderWidth: 2.2, tension: P.chartSmooth ? .35 : 0 }))
+        datasets: RT_SERIES.map(s => dataset(s, live, { pointRadius: 0, borderWidth: 2.2, tension: P.chartSmooth ? .35 : 0, label: rtLabel(s.k) }))
       },
       options: o
     });
@@ -465,7 +495,7 @@
     const live = D.live();
     charts.rt.data.labels = live.map(p => fmtHMS(p.t));
     charts.rt.$ts = live.map(p => p.t);
-    charts.rt.data.datasets.forEach((ds, i) => { const k = SERIES[i].k; ds.data = live.map(p => chartVal(k, p[k])); });
+    charts.rt.data.datasets.forEach((ds, i) => { const k = RT_SERIES[i].k; ds.data = live.map(p => chartVal(k, p[k])); });
     charts.rt.update('none');
   }
   function rebuildRT() {
@@ -476,14 +506,26 @@
     { k: 'temp', min: 10, max: 50, c: '#ef4444', i: 'thermo' },
     { k: 'hum', min: 0, max: 100, c: '#2563eb', i: 'drop' },
     { k: 'aqi', min: 0, max: 200, c: '#16a34a', i: 'cloud' },
-    { k: 'press', min: 980, max: 1040, c: '#7c3aed', i: 'gauge' }
+    { k: 'press', min: 980, max: 1040, c: '#7c3aed', i: 'gauge' },
+    { k: 'wind', min: 0, max: 100, c: '#10b981', i: 'wind' },
+    { k: 'dir', c: '#f59e0b', i: 'compass', compass: true },
+    { k: 'rain', min: 0, max: 20, c: '#0891b2', i: 'rain' }   // /api/current : cumul (mm) de la dernière heure
   ];
+  const rtUnit = k => (k === 'rain' ? t('env.rainUnit') : UNIT[k]());
+  // direction : boussole (aiguille orientée vers la provenance du vent), jamais une barre de progression
+  const rtCompass = v => `<svg class="rt-compass" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>
+    <text x="24" y="10">N</text><g${has(v) ? ` style="transform:rotate(${Math.round(v)}deg)"` : ' opacity=".25"'}><path d="M24 12 L28 25 L24 23 L20 25Z"/><path class="tail" d="M24 36 L28 25 L24 23 L20 25Z"/></g></svg>`;
   function renderRT() {
     const c = D.current();
     $('#rtTiles').innerHTML = RT.map(r => {
       const v = c[r.k];
+      const head = `<div class="rt-top"><span class="rt-ic">${ic(r.i)}</span><span>${t('metric.' + r.k)}</span></div>`;
+      if (r.compass) {
+        const card = has(v) && typeof EnviEnv !== 'undefined' ? ` · ${t('env.c.' + EnviEnv.sectorOf(v))}` : '';
+        return `<div class="card" style="--c:${r.c}">${head}<div class="rt-dir"><div class="rt-val">${fmtNum('dir', v)}${has(v) ? `°<small>${card.replace(' · ', '')}</small>` : ''}</div>${rtCompass(v)}</div></div>`;
+      }
       const pct = has(v) ? Math.max(0, Math.min(100, (v - r.min) / (r.max - r.min) * 100)) : 0; // calculé sur la valeur d'origine
-      return `<div class="card" style="--c:${r.c}"><div class="rt-top"><span class="rt-ic">${ic(r.i)}</span><span>${t('metric.' + r.k)}</span></div><div class="rt-val">${fmtNum(r.k, v)}${has(v) ? `<small>${UNIT[r.k]()}</small>` : ''}</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+      return `<div class="card" style="--c:${r.c}">${head}<div class="rt-val">${fmtNum(r.k, v)}${has(v) ? `<small>${esc(rtUnit(r.k))}</small>` : ''}</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
     }).join('');
   }
   const renderRtToggle = () => { $('#rtToggle').innerHTML = `${ic(rtPaused ? 'play' : 'pause')}<span>${t(rtPaused ? 'rt.resume' : 'rt.pause')}</span>`; };
@@ -502,12 +544,24 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   }
-  function exportCSV(rows, scope) {
+  /* Historique complet (full) : 9 colonnes, dates dans le fuseau affiché, virgule décimale en français
+     (Excel avec séparateur « ; »). Températures toujours en °C (valeurs d'origine de MySQL). */
+  const HIST_CSV = ['temp', 'hum', 'aqi', 'press', 'wind', 'dir', 'rain'];
+  function exportCSV(rows, scope, full = false, heads = {}) {
     if (!rows || !rows.length) { toast(t('export.noData'), 'warn', t('export.errTitle')); return; }
     try {
-      const head = [t('csv.date'), t('csv.time'), t('csv.temp'), t('csv.hum'), t('csv.aqi'), t('csv.press')];
-      const cell = v => (has(v) ? v : ''); // cellule vide : aucune mesure
-      const csv = [head.join(';'), ...rows.map(p => [fmtD(p.t), fmtHMS(p.t), cell(p.temp), cell(p.hum), cell(p.aqi), cell(p.press)].join(';'))].join('\r\n');
+      let lines;
+      if (full) {
+        const comma = /^fr/i.test(loc());
+        const cell = v => (has(v) ? (comma ? String(v).replace('.', ',') : String(v)) : ''); // vide : aucune mesure
+        const head = [t('csv.datetime', { tz: EnviTime.zone() }), ...HIST_CSV.map(k => heads[k] || t('csv.' + k)), t('csv.status')];
+        lines = [head, ...rows.map(p => [`${fmtD(p.t)} ${fmtHMS(p.t)}`, ...HIST_CSV.map(k => cell(p[k])), t(D.status(p).key)])];
+      } else {
+        const cell = v => (has(v) ? v : ''); // cellule vide : aucune mesure
+        lines = [[t('csv.date'), t('csv.time'), t('csv.temp'), t('csv.hum'), t('csv.aqi'), t('csv.press')],
+          ...rows.map(p => [fmtD(p.t), fmtHMS(p.t), cell(p.temp), cell(p.hum), cell(p.aqi), cell(p.press)])];
+      }
+      const csv = lines.map(l => l.join(';')).join('\r\n');
       download(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), `ecosentinelle-${scope}-${isoDate(Date.now())}.csv`);
       toast(t('export.csvOk', { n: rows.length }), 'ok', t('export.csvOkTitle'));
     } catch { toast(t('export.csvErr'), 'err', t('export.errTitle')); }
@@ -536,9 +590,9 @@
     } catch { toast(t('export.pngErr'), 'err', t('export.errTitle')); }
     finally { setTimeout(() => { if (tmp) tmp.destroy(); if (holder) holder.remove(); }, 0); }
   }
-  $('#mainCsv').addEventListener('click', () => exportCSV(mainData, 'mesures'));
+  $('#mainCsv').addEventListener('click', () => exportCSV(mainData, 'mesures', true, { rain: rainLabel(mainData) }));
   $('#mainPng').addEventListener('click', () => exportPNG(charts.main, 'graphique'));
-  $('#rtCsv').addEventListener('click', () => exportCSV(D.live(), 'temps-reel'));
+  $('#rtCsv').addEventListener('click', () => exportCSV(D.live(), 'temps-reel', true, { rain: t('csv.rainHour') }));
   $('#rtPng').addEventListener('click', () => exportPNG(charts.rt, 'temps-reel'));
 
   /* =====================================================
@@ -548,8 +602,12 @@
     { k: 'temp', cls: 'k-red', icon: 'thermo', label: 'kpi.temp' },
     { k: 'hum', cls: 'k-blue', icon: 'drop', label: 'kpi.hum' },
     { k: 'aqi', cls: 'k-green', icon: 'cloud', label: 'kpi.aqi' },
-    { k: 'press', cls: 'k-purple', icon: 'gauge', label: 'kpi.press' }
+    { k: 'press', cls: 'k-purple', icon: 'gauge', label: 'kpi.press' },
+    { k: 'wind', cls: 'k-teal', icon: 'wind', label: 'kpi.wind' },
+    { k: 'dir', cls: 'k-amber', icon: 'compass', label: 'kpi.dir', noSpark: true }, // angle : pas de mini-courbe (359° voisin de 0°)
+    { k: 'rain', cls: 'k-cyan', icon: 'rain', label: 'kpi.rain' }                   // cumul de la dernière heure (/api/current)
   ];
+  const cardinal = v => (typeof EnviEnv !== 'undefined' ? t('env.c.' + EnviEnv.sectorOf(v)) : '');
   function spark(all) {
     const vals = all.filter(has);
     if (vals.length < 2) return '';
@@ -572,8 +630,11 @@
       else if (k.k === 'temp') { const d = (v - base.temp) * (isF() ? 9 / 5 : 1); sub = `<span class="kpi-delta">${d >= 0 ? '▲ +' : '▼ '}${d.toFixed(1)} ${UNIT.temp()}</span>`; }
       else if (k.k === 'hum') { const d = Math.round(v - base.hum); sub = `<span class="kpi-delta">${d >= 0 ? '▲ +' : '▼ '}${d} %</span>`; }
       else if (k.k === 'aqi') sub = `<span class="kpi-pill">${t(D.aqiInfo(v).key)}</span>`;
+      else if (k.k === 'dir') sub = `<span class="kpi-pill">${esc(cardinal(v))}</span>`;
+      else if (k.k === 'rain') sub = `<span class="kpi-pill">${esc(t('kpi.lastHour'))}</span>`;
+      else if (k.k === 'wind') { const d = v - base.wind; sub = `<span class="kpi-delta">${d >= 0 ? '▲ +' : '▼ '}${d.toFixed(1)} km/h</span>`; }
       else { const d = v - base.press; sub = `<span class="kpi-pill">${t(Math.abs(d) < 2 ? 'kpi.stable' : d > 0 ? 'kpi.up' : 'kpi.down')}</span>`; }
-      return `<article class="kpi ${k.cls}${hit.has(k.k) ? ' breach' : ''}"><div class="kpi-ic">${ic(k.icon)}</div><div><div class="kpi-label">${t(k.label)}</div><div class="kpi-val">${fmtVal(k.k, v)}</div>${sub}</div><div class="kpi-spark">${spark(live.map(p => p[k.k]))}</div></article>`;
+      return `<article class="kpi ${k.cls}${hit.has(k.k) ? ' breach' : ''}"><div class="kpi-ic">${ic(k.icon)}</div><div><div class="kpi-label">${t(k.label)}</div><div class="kpi-val">${k.k === 'dir' && has(v) ? `${Math.round(v)}°` : fmtVal(k.k, v)}</div>${sub}</div><div class="kpi-spark">${k.noSpark ? '' : spark(live.map(p => p[k.k]))}</div></article>`;
     }).join('');
     $('#syncLabel').textContent = !D.CONFIG.USE_API ? t('dash.lastAt', { time: fmtHMS(cur.t) })
       : cur.t ? t('dash.lastAtApi', { time: fmtDT(cur.t) }) : t('dash.noMeasure');
@@ -581,7 +642,7 @@
   function renderRecent() {
     $('#recentTable').innerHTML = D.recent(5).map(p => {
       const i = D.aqiInfo(p.aqi);
-      return `<tr><td>${fmtDT(p.t)}</td><td>${fmtVal('temp', p.temp)}</td><td>${fmtRaw(p.hum, ' %')}</td><td><span class="pill ${i.cls}">${fmtRaw(p.aqi)}</span></td><td><span class="pill ${i.cls}">${t(i.key)}</span></td></tr>`;
+      return `<tr><td>${fmtDT(p.t)}</td><td>${fmtVal('temp', p.temp)}</td><td>${fmtRaw(p.hum, ' %')}</td><td><span class="pill ${i.cls}">${fmtRaw(p.aqi)}</span></td><td>${fmtVal('press', p.press)}</td><td>${fmtVal('wind', p.wind)}</td><td>${has(p.dir) ? `${Math.round(p.dir)}° ${esc(cardinal(p.dir))}` : '—'}</td><td>${fmtVal('rain', p.rain)}</td><td><span class="pill ${i.cls}">${t(i.key)}</span></td></tr>`;
     }).join('');
   }
   /* Alerte visuelle si une mesure disponible dépasse un seuil configuré (calcul local) */
@@ -652,214 +713,41 @@
   $('#waterTest').addEventListener('click', waterReminder);
 
   /* =====================================================
-     Emplacement : campus par défaut, position de l'appareil sur demande.
-     La position reste en mémoire (jamais stockée) et disparaît au rechargement.
-     ===================================================== */
-  const CAMPUS = [11.5721, 43.1456];
-  const GEO_OPTS = { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 };
-  const GEO_ERR = { 1: 'loc.denied', 2: 'loc.unavailable', 3: 'loc.timeout' };
-  const APPROX_M = 100; // au-delà, le nom du lieu n'est qu'une estimation
-  const locSw = $('#locSwitch');
-  let locMap = null, campusPin = null, userPin = null;
-  let here = null;     // position détectée { lat, lon, acc, place }
-  let picked = null;   // lieu choisi manuellement { lat, lon, name }
-  let found = [];      // résultats de la dernière recherche de lieu
-  let locMsg = null;   // { key, kind: 'wait' | 'err', retry }
-  let fixMsg = null;   // { key, err }
-  let locBlock = null; // bandeau qui interdit toute demande (file://, contexte non sécurisé, site bloqué…)
-  let permState = 'prompt';
-  let locReq = 0, fixReq = 0; // invalident les réponses arrivées trop tard
-
-  function initLocMap() {
-    if (typeof L === 'undefined') return; // Leaflet indisponible : la carte statique reste affichée
-    const box = $('#locMap');
-    box.hidden = false; $('#locStatic').hidden = true;
-    locMap = L.map(box, { scrollWheelZoom: false }).setView(CAMPUS, 15);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(locMap);
-    campusPin = L.marker(CAMPUS, { title: 'Campus Balbala' }).addTo(locMap);
-    // la vue peut être masquée au démarrage : taille recalculée quand la carte devient visible
-    if ('ResizeObserver' in window) new ResizeObserver(() => locMap.invalidateSize()).observe(box);
-  }
-
-  function renderLoc() {
-    const m = locBlock ? { key: locBlock, kind: 'err' } : locMsg;
-    const st = $('#locStatus');
-    st.hidden = !m;
-    st.className = 'loc-status' + (m ? ' ' + m.kind : '');
-    st.innerHTML = m ? (m.kind === 'wait' ? '<span class="spinner" aria-hidden="true"></span>' : ic('alert')) +
-      `<div class="loc-status-body"><span>${esc(t(m.key))}</span>${m.retry ? `<button type="button" class="btn btn-ghost btn-sm" data-loc="retry">${ic('refresh')}${esc(t('loc.retry'))}</button>` : ''}</div>` : '';
-    locSw.disabled = !!locBlock || (!!locMsg && locMsg.kind === 'wait');
-
-    $('#locFix').hidden = !here;
-    const fm = $('#locFixMsg');
-    fm.hidden = !fixMsg;
-    fm.className = 'loc-fix-msg' + (fixMsg && fixMsg.err ? ' err' : '');
-    fm.textContent = fixMsg ? t(fixMsg.key) : '';
-    const ul = $('#locResults');
-    ul.hidden = !found.length;
-    ul.innerHTML = found.map((r, i) => `<li><button type="button" data-i="${i}">${esc(r.name)}</button></li>`).join('');
-
-    $('#locName').textContent = t(picked ? 'loc.manual' : here ? 'loc.current' : 'loc.campus');
-    const info = $('#locInfo');
-    info.hidden = !here;
-    if (!here) { info.innerHTML = ''; return; }
-    const coords = p => `<span>${esc(t('loc.coords', { lat: p.lat.toFixed(4), lon: p.lon.toFixed(4) }))}</span>`;
-    if (picked) {
-      info.innerHTML = `<b>${esc(picked.name)}</b>${coords(picked)}<button type="button" class="btn btn-ghost btn-sm" data-loc="back">${ic('pin')}${esc(t('loc.back'))}</button>`;
-      return;
-    }
-    const acc = Math.round(here.acc), approx = here.acc > APPROX_M;
-    info.innerHTML = (approx ? `<p class="loc-warn">${ic('alert')}<span>${esc(t('loc.approx', { m: acc }))}</span></p>` : '') +
-      (here.place ? `<small>${esc(t(approx ? 'loc.placeEst' : 'loc.place'))}</small><b>${esc(here.place)}</b>` : '') +
-      coords(here) + `<span>${esc(t('loc.acc', { m: acc }))}</span>`;
-  }
-
-  // Nom du lieu (Nominatim) ; chaîne vide en cas d'échec : seules les coordonnées s'affichent
-  async function reverseGeocode(lat, lon) {
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&accept-language=fr`);
-      if (!r.ok) return '';
-      const a = (await r.json()).address || {};
-      const city = a.city || a.town || a.village || a.municipality || a.county || a.state;
-      const area = a.suburb || a.neighbourhood || a.quarter;
-      return [area !== city ? area : '', city, a.country].filter(Boolean).join(', ');
-    } catch { return ''; }
-  }
-
-  function placePin(lat, lon, title) {
-    if (!locMap) return;
-    campusPin.remove();
-    if (userPin) userPin.remove();
-    userPin = L.marker([lat, lon], { title }).addTo(locMap);
-    locMap.setView([lat, lon], 15);
-  }
-
-  // Retour au campus : position détectée, lieu choisi et recherche oubliés
-  function showCampus() {
-    locReq++; fixReq++;
-    here = picked = null; found = []; fixMsg = null;
-    $('#locQuery').value = ''; $('#locSearchBtn').disabled = false;
-    if (locMap) {
-      if (userPin) { userPin.remove(); userPin = null; }
-      campusPin.addTo(locMap); locMap.setView(CAMPUS, 15);
-    }
-    renderLoc();
-  }
-
-  // Raison d'empêcher toute demande de position, vérifiée sans rien demander au navigateur
-  function locAccessBlock() {
-    if (location.protocol === 'file:') return 'loc.file';
-    if (window.isSecureContext === false) return 'loc.insecure';
-    if (!('geolocation' in navigator)) return 'loc.unsupported';
-    return null;
-  }
-
-  function activate() {
-    locMsg = null;
-    if (!locBlock && permState === 'denied') locBlock = 'loc.blocked';
-    if (locBlock) { locSw.checked = false; renderLoc(); return; }
-    locSw.checked = true;
-    locate();
-  }
-
-  function locate() {
-    const id = ++locReq;
-    const fail = key => {
-      if (id !== locReq) return;
-      clearTimeout(guard);
-      locSw.checked = false; showCampus();
-      locMsg = { key, kind: 'err', retry: true }; renderLoc();
-    };
-    // garde-fou : certains navigateurs ne rappellent jamais si la demande d'autorisation est ignorée
-    const guard = setTimeout(() => fail('loc.timeout'), 30000);
-    locMsg = { key: 'loc.searching', kind: 'wait' }; renderLoc();
-    navigator.geolocation.getCurrentPosition(async pos => {
-      if (id !== locReq) return;
-      clearTimeout(guard);
-      const { latitude: lat, longitude: lon, accuracy: acc } = pos.coords;
-      here = { lat, lon, acc, place: '' }; picked = null; locMsg = null;
-      placePin(lat, lon, t('loc.you'));
-      renderLoc();
-      const place = await reverseGeocode(lat, lon);
-      if (id === locReq && place) { here.place = place; renderLoc(); }
-    }, err => fail(GEO_ERR[err.code] || 'loc.unavailable'), GEO_OPTS);
-  }
-
-  // Correction manuelle (Nominatim, Djibouti uniquement) ; le choix reste en mémoire le temps de la page
-  async function searchPlace() {
-    const q = $('#locQuery').value.trim();
-    if (!q) { $('#locQuery').focus(); return; }
-    const id = ++fixReq, btn = $('#locSearchBtn');
-    btn.disabled = true; found = []; fixMsg = { key: 'loc.fixSearching' }; renderLoc();
-    let list = null;
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=dj&accept-language=fr&q=${encodeURIComponent(q)}`);
-      if (r.ok) list = await r.json();
-    } catch { /* réseau indisponible */ }
-    if (id !== fixReq) return;
-    btn.disabled = false;
-    found = Array.isArray(list) ? list.map(x => ({ lat: Number(x.lat), lon: Number(x.lon), name: x.display_name || '' })).filter(x => isFinite(x.lat) && isFinite(x.lon)) : [];
-    fixMsg = !Array.isArray(list) ? { key: 'loc.fixFail', err: true } : found.length ? null : { key: 'loc.fixNone' };
-    renderLoc();
-  }
-
-  locSw.checked = false; // pas d'état restauré par le navigateur au rechargement
-  locSw.addEventListener('change', () => { if (locSw.checked) activate(); else { locMsg = null; showCampus(); } });
-  $('#locStatus').addEventListener('click', e => { if (e.target.closest('[data-loc="retry"]')) activate(); });
-  $('#locInfo').addEventListener('click', e => {
-    if (!e.target.closest('[data-loc="back"]') || !here) return;
-    picked = null; placePin(here.lat, here.lon, t('loc.you')); renderLoc();
-  });
-  $('#locFixForm').addEventListener('submit', e => { e.preventDefault(); searchPlace(); });
-  $('#locResults').addEventListener('click', e => {
-    const b = e.target.closest('button[data-i]'), r = b && found[Number(b.dataset.i)];
-    if (!r || !here) return;
-    picked = r; found = []; fixMsg = null;
-    placePin(r.lat, r.lon, r.name); renderLoc();
-  });
-
-  locBlock = locAccessBlock();
-  // État de l'autorisation lu sans déclencher de demande ; « granted » : localisation directe à l'activation
-  if (!locBlock && navigator.permissions && navigator.permissions.query) {
-    navigator.permissions.query({ name: 'geolocation' }).then(p => {
-      permState = p.state;
-      if (p.state === 'denied') { locBlock = 'loc.blocked'; renderLoc(); }
-      p.onchange = () => {
-        permState = p.state;
-        // autorisation rétablie via le cadenas : l'interrupteur redevient utilisable
-        if (p.state !== 'denied' && locBlock === 'loc.blocked') { locBlock = null; renderLoc(); }
-      };
-    }).catch(() => { /* API partielle : la demande se fera au clic */ });
-  }
-  initLocMap();
-  renderLoc();
-  I.onChange(renderLoc);
-
-  /* =====================================================
      Capteurs : un capteur n'est « En ligne » qu'avec une communication réelle confirmée
      ===================================================== */
   const stateBadge = st => `<span class="st ${st}"><i></i>${esc(t('state.' + st))}</span>`;
   function renderSensorMini() {
-    $('#sensorMini').innerHTML = D.sensors.slice(0, 3).map(s => `<div class="sm"><span style="color:#2563eb">${ic(s.icon)}</span><b>${esc(t(s.key))}</b><div style="margin:4px 0">${stateBadge(D.sensorState(s))}</div><small>${esc(s.model.replace(' (optionnel)', ''))}</small></div>`).join('');
+    $('#sensorMini').innerHTML = D.sensors.map(s => { const st = D.sensorState(s); return `<div class="sm"><span style="color:#2563eb">${ic(s.icon)}</span><b>${esc(t(s.key))}</b><div style="margin:4px 0">${stateBadge(st)}</div><small>${esc(s.id)}${st !== 'unavailable' && s.lastSeen ? ` · ${fmtHMS(s.lastSeen)}` : ''}</small></div>`; }).join('');
   }
+  // Précipitations : /api/current renvoie le cumul de la dernière heure (mm) ; direction : degrés + orientation cardinale
+  const sensorVal = (m, v) => {
+    if (m === 'dir' && has(v)) return `${Math.round(v)}°` + (typeof EnviEnv !== 'undefined' ? ` · ${t('env.c.' + EnviEnv.sectorOf(v))}` : '');
+    return fmtVal(m, v);
+  };
+  const sensorUnit = m => (m === 'rain' ? t('env.rainUnit') : UNIT[m]());
+  // signal / batterie : valeur réelle seulement, jamais « null % » ; un module virtuel ne les transmet pas
+  const isVirtual = s => /virtuel/i.test(s.model);
+  const sensorPct = (online, v, s) => (isVirtual(s) || s.unregistered ? t('sensors.nap') // ni Wi-Fi ni batterie transmis
+    : !online ? '—' : (v === null || v === undefined || v === '' ? t('sensors.nap') : v + ' %'));
+  const sensorModel = s => (s.unregistered ? t('sensors.unregistered') : s.model);
   function renderSensors() {
     const c = D.current();
     $('#sensorGrid').innerHTML = D.sensors.map(s => {
       const st = D.sensorState(s), hasVal = st !== 'unavailable', online = st === 'online';
       return `
       <article class="card">
-        <div class="sc-top"><span class="sc-ic">${ic(s.icon)}</span><div><b>${esc(t(s.key))}</b><small>${esc(s.model)}</small></div></div>
-        <div class="sc-val">${hasVal ? fmtVal(s.metric, c[s.metric]) : '—'}</div>
+        <div class="sc-top"><span class="sc-ic">${ic(s.icon)}</span><div><b>${esc(t(s.key))}</b><small>${esc(sensorModel(s))}</small></div></div>
+        <div class="sc-val">${hasVal ? sensorVal(s.metric, c[s.metric]) : '—'}</div>
         <div class="sc-meta">
           <div>${esc(t('sensors.type'))}<b>${esc(t('metric.' + s.metric))}</b></div>
-          <div>${esc(t('sensors.unit'))}<b>${UNIT[s.metric]()}</b></div>
+          <div>${esc(t('sensors.unit'))}<b>${esc(sensorUnit(s.metric))}</b></div>
           <div>${esc(t('sensors.updated'))}<b>${hasVal && (s.lastSeen || c.t) ? fmtHMS(s.lastSeen || c.t) : '—'}</b></div>
           <div>${esc(t('sensors.state'))}${stateBadge(st)}</div>
           <div>${esc(t('sensors.module'))}<b>${esc(s.id)}</b></div>
-          <div>${esc(t('sensors.signal'))}<b>${online ? s.signal + ' %' : '—'}</b></div>
-          <div>${esc(t('sensors.battery'))}<b>${online ? s.battery + ' %' : '—'}</b></div>
+          <div>${esc(t('sensors.signal'))}<b>${esc(sensorPct(online, s.signal, s))}</b></div>
+          <div>${esc(t('sensors.battery'))}<b>${esc(sensorPct(online, s.battery, s))}</b></div>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" disabled title="${esc(t('sensors.restartOff'))}">${ic('refresh')}${esc(t('sensors.restart'))}</button>
+        ${isVirtual(s) || s.unregistered ? '' : `<button type="button" class="btn btn-ghost btn-sm" disabled title="${esc(t('sensors.restartOff'))}">${ic('refresh')}${esc(t('sensors.restart'))}</button>`}
       </article>`;
     }).join('');
   }
@@ -1031,13 +919,15 @@
   let histRows = [], histData = [], histShown = 0;
   function histRow(p) {
     const s = D.status(p);
-    return `<tr><td>${fmtDT(p.t)}</td><td>${fmtVal('temp', p.temp)}</td><td>${fmtRaw(p.hum, ' %')}</td><td>${fmtRaw(p.aqi)}</td><td>${fmtRaw(p.press, ' hPa')}</td><td><span class="pill ${s.cls}">${t(s.key)}</span></td></tr>`;
+    // 7 grandeurs reçues de /api/history ; « — » si la grandeur n'a pas été mesurée (aucune valeur inventée)
+    return `<tr><td>${fmtDT(p.t)}</td><td>${fmtVal('temp', p.temp)}</td><td>${fmtRaw(p.hum, ' %')}</td><td>${fmtRaw(p.aqi)}</td><td>${fmtRaw(p.press, ' hPa')}</td>` +
+      `<td>${fmtVal('wind', p.wind)}</td><td>${fmtVal('dir', p.dir)}</td><td>${fmtVal('rain', p.rain)}</td><td><span class="pill ${s.cls}">${t(s.key)}</span></td></tr>`;
   }
   function loadHist() {
     histData = period('histRange').data;
     histRows = histData.slice().reverse();
     histShown = 0;
-    $('#histBody').innerHTML = histRows.length ? '' : `<tr><td colspan="6" class="empty">${esc(t('chart.noData'))}</td></tr>`;
+    $('#histBody').innerHTML = histRows.length ? '' : `<tr><td colspan="9" class="empty">${esc(t('chart.noData'))}</td></tr>`;
     setDisabled(['histExport'], !histRows.length);
     moreHist();
   }
@@ -1050,7 +940,7 @@
   }
   setupPeriod('histRange', loadHist);
   $('#histMore').addEventListener('click', moreHist);
-  $('#histExport').addEventListener('click', () => exportCSV(histData, 'historique'));
+  $('#histExport').addEventListener('click', () => exportCSV(histData, 'historique', true));
 
   /* =====================================================
      Statistiques : min, max, moyenne, dernière valeur
@@ -1060,11 +950,28 @@
     const p = period('statRange');
     const data = statData = p.data;
     setDisabled(['statCsv'], !data.length);
-    $('#statCards').innerHTML = ['temp', 'hum', 'aqi', 'press'].map(k => {
-      if (!data.length) return `<div class="card stat"><h4>${esc(t('metric.' + k))}</h4><div class="stat-avg">—</div><div class="stat-mm"><span>${esc(t('chart.noData'))}</span></div></div>`;
+    const none = k => `<div class="card stat"><h4>${esc(t('metric.' + k))}</h4><div class="stat-avg">—</div><div class="stat-mm"><span>${esc(t('chart.noData'))}</span></div></div>`;
+    $('#statCards').innerHTML = ['temp', 'hum', 'aqi', 'press', 'wind', 'dir', 'rain'].map(k => {
+      if (!data.length) return none(k);
       const v = data.map(x => x[k]).filter(has); // seules les mesures réellement disponibles
-      if (!v.length) return `<div class="card stat"><h4>${esc(t('metric.' + k))}</h4><div class="stat-avg">—</div><div class="stat-mm"><span>${esc(t('chart.noData'))}</span></div></div>`;
-      const mn = Math.min(...v), mx = Math.max(...v), av = v.reduce((a, b) => a + b, 0) / v.length, last = v[v.length - 1];
+      if (!v.length) return none(k);
+      const last = v[v.length - 1];
+      if (k === 'dir') {
+        // moyenne circulaire (somme des vecteurs unitaires) : 350° et 10° donnent 0°, pas 180°
+        const x = v.reduce((s, a) => s + Math.cos(a * Math.PI / 180), 0), y = v.reduce((s, a) => s + Math.sin(a * Math.PI / 180), 0);
+        const mean = (Math.round(Math.atan2(y, x) * 180 / Math.PI) + 360) % 360, steady = Math.hypot(x, y) / v.length;
+        const n = {}; v.forEach(a => { const c = cardinal(a); n[c] = (n[c] || 0) + 1; });
+        const dom = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+        const avgTxt = steady < 0.1 ? '—' : `${mean}° <small>${esc(cardinal(mean))}</small>`; // vent trop variable : pas de moyenne significative
+        return `<div class="card stat"><h4>${esc(t('metric.dir'))} · ${esc(t('stats.circMean'))}</h4><div class="stat-avg">${avgTxt}</div><div class="stat-mm"><span>${esc(t('stats.dominant'))} <b>${esc(dom)} (${Math.round(n[dom] / v.length * 100)} %)</b></span></div><div class="stat-mm" style="margin-top:6px"><span>${esc(t('stats.last'))} <b>${Math.round(last)}° ${esc(cardinal(last))}</b></span></div></div>`;
+      }
+      const mn = Math.min(...v), mx = Math.max(...v);
+      if (k === 'rain') {
+        // chaque point = cumul de sa tranche : le cumul de la période est leur somme
+        const total = v.reduce((a, b) => a + b, 0), step = stepOf(data);
+        return `<div class="card stat"><h4>${esc(t('metric.rain'))} · ${esc(t('stats.total'))}</h4><div class="stat-avg">${fmtNum('rain', total)} <small>mm</small></div><div class="stat-mm"><span>${esc(t('stats.maxPer', { s: step }))} <b>${fmtNum('rain', mx)} mm</b></span></div><div class="stat-mm" style="margin-top:6px"><span>${esc(t('stats.lastPer', { s: step }))} <b>${fmtVal('rain', last)}</b></span></div></div>`;
+      }
+      const av = v.reduce((a, b) => a + b, 0) / v.length;
       return `<div class="card stat"><h4>${esc(t('metric.' + k))} · ${esc(t('stats.avg'))}</h4><div class="stat-avg">${fmtNum(k, av)} <small>${UNIT[k]()}</small></div><div class="stat-mm"><span>${esc(t('stats.min'))} <b>${fmtNum(k, mn)}</b></span><span>${esc(t('stats.max'))} <b>${fmtNum(k, mx)}</b></span></div><div class="stat-mm" style="margin-top:6px"><span>${esc(t('stats.last'))} <b>${fmtVal(k, last)}</b></span></div></div>`;
     }).join('');
     if (!hasChart()) { noChart('statChart'); setDisabled(['statPng'], true); return; }
@@ -1078,22 +985,39 @@
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(x);
     });
-    const avg = (arr, k) => { const v = arr.map(x => x[k]).filter(has); return v.length ? +conv(k, v.reduce((s, x) => s + x, 0) / v.length).toFixed(1) : null; };
+    /* Barres groupées par jour (graphique d'origine) + vent, direction et précipitations.
+       Axes adaptés, valeurs réelles : gauche = °C/%/AQI/km/h, droite = hPa, ° et mm.
+       Précipitations : cumul de la tranche ; direction : moyenne circulaire (vecteurs unitaires). */
+    const agg = (arr, k) => {
+      const v = arr.map(x => x[k]).filter(has);
+      if (!v.length) return null;
+      if (k === 'rain') return +v.reduce((s, x) => s + x, 0).toFixed(2);
+      if (k === 'dir') {
+        const x = v.reduce((s, a) => s + Math.cos(a * Math.PI / 180), 0), y = v.reduce((s, a) => s + Math.sin(a * Math.PI / 180), 0);
+        return Math.hypot(x, y) / v.length < 0.1 ? null : (Math.round(Math.atan2(y, x) * 180 / Math.PI) + 360) % 360; // vent trop variable : pas de moyenne
+      }
+      return +conv(k, v.reduce((s, x) => s + x, 0) / v.length).toFixed(1);
+    };
     const keys = [...groups.keys()];
     $('#statTitle').textContent = `${t(p.kind === '24h' ? 'stats.by3h' : 'stats.byDay')} · ${p.title}`;
+    const STAT_SERIES = SERIES;
+    const o = baseOpts(true);
+    o.scales.y1.beginAtZero = true; // barres : même base qu'avant pour la pression
+    const rainLbl = t('chart.rainPer', { s: t(p.kind === '24h' ? 'stats.slot3h' : 'stats.slotDay') });
     charts.stat = new Chart($('#statChart'), {
       type: 'bar',
       data: {
         labels: keys,
-        datasets: SERIES.filter(s => s.k !== 'press').map(s => ({ $k: s.k, $dp: 1, label: seriesLabel(s.k), data: keys.map(k => avg(groups.get(k), s.k)), backgroundColor: s.color, borderRadius: 6 }))
+        datasets: STAT_SERIES.map(s => ({ $k: s.k, $dp: s.k === 'rain' ? 2 : s.k === 'dir' ? 0 : 1, label: s.k === 'rain' ? rainLbl : seriesLabel(s.k), yAxisID: s.axis || 'y',
+          data: keys.map(k => agg(groups.get(k), s.k)), backgroundColor: s.color, borderRadius: 6 }))
       },
-      options: baseOpts(false)
+      options: o
     });
     charts.stat.$title = $('#statTitle').textContent;
     setDisabled(['statPng'], false);
   }
   setupPeriod('statRange', renderStats);
-  $('#statCsv').addEventListener('click', () => exportCSV(statData, 'statistiques'));
+  $('#statCsv').addEventListener('click', () => exportCSV(statData, 'statistiques', true, { rain: rainLabel(statData) }));
   $('#statPng').addEventListener('click', () => exportPNG(charts.stat, 'statistiques'));
 
   /* =====================================================
@@ -1113,7 +1037,6 @@
     $$('input[name=lang]').forEach(r => { r.checked = r.value === I.lang(); });
     $$('input[name=theme]').forEach(r => { r.checked = r.value === document.documentElement.dataset.theme; });
     $$('.u-temp').forEach(u => { u.textContent = UNIT.temp(); });
-    $('#thrTip').textContent = t('set.thr.tip', { value: fmtVal('temp', 25) });
   }
   /* Seuils d'alerte : en mode API ils sont ceux du serveur ; seul un administrateur (thresholds.manage) les modifie */
   // réglage local -> [grandeur, borne] du serveur (GET/PUT /api/thresholds)
@@ -1205,7 +1128,6 @@
     });
   }
   /* ---- Mon profil (page Paramètres) : lecture seule ↔ modification ---- */
-  const PROF_KEY = 'envimonitor_profile';
   const DEF_TZ = 'Africa/Djibouti', DEF_COUNTRY = 'DJ';
   // Codes ISO 3166-1 alpha-2 (249) ; noms affichés via Intl.DisplayNames dans la langue active.
   const COUNTRIES = ('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ ' +
@@ -1217,21 +1139,44 @@
     'UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' ');
   const validTz = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
   const validCountry = c => COUNTRIES.includes(c);
-  let profEditing = false, profSaving = false;
+  let profEditing = false, profSaving = false, tzSingle = false;
+  /* Fuseaux IANA par pays : GET /api/auth/timezones (base tzdata du serveur), sinon Intl.Locale du navigateur. */
+  let TZ_MAP = null;
+  function intlZones(cc) {
+    try { const l = new Intl.Locale('und-' + cc); const z = typeof l.getTimeZones === 'function' ? l.getTimeZones() : l.timeZones; return Array.isArray(z) && z.length ? z : null; }
+    catch { return null; }
+  }
+  /** Fuseaux du pays cc (liste vide si inconnus). */
+  const zonesFor = cc => ((TZ_MAP && TZ_MAP[cc]) || intlZones(cc) || []).filter(validTz).filter((z, i, a) => a.indexOf(z) === i);
+  /** Pays d'un fuseau (ex. « Europe/Paris » -> « FR ») d'après la table chargée. */
+  const countryOfTz = tz => (TZ_MAP && Object.keys(TZ_MAP).find(cc => TZ_MAP[cc].includes(tz))) || null;
+  /** Décalage actuel du fuseau, ex. « UTC+3 » (tient compte de l'heure d'été). */
+  function tzOffset(z) {
+    try {
+      const v = new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'shortOffset' }).formatToParts(new Date()).find(p => p.type === 'timeZoneName').value;
+      return v === 'GMT' ? 'UTC' : v.replace('GMT', 'UTC');
+    } catch { return ''; }
+  }
+  const tzLabel = (z, many) => {
+    const city = z.split('/').slice(1).join(' / ').replace(/_/g, ' ') || z;
+    return `${many ? city : z.replace(/_/g, ' ')} (${tzOffset(z)})`;
+  };
+  if (!EnviAuth.DEMO) {
+    apiReq('GET', '/api/auth/timezones').then(r => {
+      if (r && r.countries && typeof r.countries === 'object') { TZ_MAP = r.countries; fillProfile(); }
+      else console.error('[profil] GET /api/auth/timezones : réponse inattendue', r);
+    });
+  }
   function readProfile() {
-    let p = {};
-    try { p = JSON.parse(localStorage.getItem(PROF_KEY)) || {}; } catch { /* valeur corrompue : ignorée */ }
-    if (!p || typeof p !== 'object') p = {};
-    // Le nom et le fuseau font foi dans le compte (serveur) ; à défaut, fuseau détecté par le navigateur.
+    // Le nom, le pays et le fuseau font foi dans le compte (base MySQL, GET /api/auth/me) ;
+    // aucun pays choisi : fuseau du navigateur, et pays déduit de ce fuseau pour pré-remplir la liste.
     const u = me();
-    return {
-      name: u.name,
-      tz: validTz(u.timezone) ? u.timezone : typeof p.tz === 'string' && validTz(p.tz) ? p.tz : (EnviTime.browser() || DEF_TZ),
-      country: validCountry(p.country) ? p.country : DEF_COUNTRY
-    };
+    const tz = validTz(u.timezone) ? u.timezone : (EnviTime.browser() || DEF_TZ);
+    return { name: u.name, tz, country: validCountry(u.country) ? u.country : (countryOfTz(tz) || DEF_COUNTRY) };
   }
   const profValues = () => ({ name: $('#profName').value.trim(), tz: $('#profTz').value.trim(), country: $('#profCountry').value });
-  const profChanged = () => { const s = readProfile(), c = profValues(); return c.name !== s.name || c.tz !== s.tz || c.country !== s.country; };
+  // pays jamais enregistré : la valeur pré-remplie (déduite du navigateur) peut être confirmée telle quelle
+  const profChanged = () => { const s = readProfile(), c = profValues(); return c.name !== s.name || c.tz !== s.tz || c.country !== (me().country || ''); };
   /** Noms des pays dans la langue active, triés alphabétiquement (sans doublon). */
   function countryOptions() {
     let dn = null;
@@ -1241,22 +1186,30 @@
     const coll = new Intl.Collator(I.locale(), { sensitivity: 'base' });
     return COUNTRIES.map(code => ({ code, name: (dn && dn.of(code)) || code })).sort((a, b) => coll.compare(a.name, b.name));
   }
+  /** Fuseaux proposés pour le pays cc : ceux du pays (choix de la ville s'il y en a plusieurs), sinon tous les
+   *  fuseaux IANA. Garde `keep` s'il appartient à la liste, sinon sélectionne le premier fuseau du pays. */
+  function renderTzOptions(cc, keep) {
+    const tSel = $('#profTz');
+    let zones = zonesFor(cc);
+    const many = zones.length > 1;
+    if (!zones.length) {
+      try { zones = Intl.supportedValuesOf('timeZone'); } catch { /* ancien navigateur */ }
+      zones = [...new Set([...zones, DEF_TZ, 'UTC'])].sort();
+    }
+    tSel.innerHTML = zones.map(z => `<option value="${esc(z)}">${esc(tzLabel(z, many))}</option>`).join('');
+    tSel.value = keep && zones.includes(keep) ? keep : zones[0];
+    tzSingle = zones.length === 1; // un seul fuseau : rempli automatiquement, pas de choix à faire
+    tSel.disabled = !profEditing || tzSingle;
+  }
   function renderProfSelects() {
     const cSel = $('#profCountry'), tSel = $('#profTz');
     const keepC = cSel.value, keepT = tSel.value;
     cSel.innerHTML = countryOptions().map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
-    if (!tSel.options.length) {
-      let zones = [];
-      try { zones = Intl.supportedValuesOf('timeZone'); } catch { /* ancien navigateur */ }
-      const all = [...new Set([...zones, DEF_TZ, 'UTC'])].sort();
-      tSel.innerHTML = all.map(z => `<option value="${esc(z)}">${esc(z.replace(/_/g, ' '))}</option>`).join('');
-    }
-    if (keepC) cSel.value = keepC;
-    if (keepT) tSel.value = keepT;
+    if (keepC) { cSel.value = keepC; renderTzOptions(keepC, keepT); if (keepT) setTzValue(keepT); }
   }
   function setTzValue(tz) {
     const tSel = $('#profTz');
-    if (![...tSel.options].some(o => o.value === tz)) tSel.add(new Option(tz.replace(/_/g, ' '), tz));
+    if (![...tSel.options].some(o => o.value === tz)) tSel.add(new Option(tzLabel(tz, false), tz));
     tSel.value = tz;
   }
   // Un seul message à la fois : { zone, clé i18n (ou texte brut), succès } — retraduit au changement de langue.
@@ -1304,7 +1257,8 @@
   function setProfEditing(on) {
     profEditing = on;
     $('#profName').readOnly = !on;
-    $('#profTz').disabled = $('#profCountry').disabled = !on; // listes : pas d'attribut readonly
+    $('#profCountry').disabled = !on; // listes : pas d'attribut readonly
+    $('#profTz').disabled = !on || tzSingle; // second choix seulement pour un pays à plusieurs fuseaux
     $('#profCard')?.classList.toggle('editing', on);
     $('#profEdit').disabled = on;
     $('#profCancel').hidden = $('#profSave').hidden = !on;
@@ -1319,7 +1273,8 @@
     renderProfNote(); renderProfToast(); // retraduit les messages affichés
     if (profEditing) return syncProfSave(); // garde la saisie en cours (changement de langue…)
     const s = readProfile();
-    $('#profName').value = s.name; setTzValue(s.tz); $('#profCountry').value = s.country;
+    $('#profName').value = s.name; $('#profCountry').value = s.country;
+    renderTzOptions(s.country, s.tz); setTzValue(s.tz); // fuseau enregistré conservé même hors de la liste du pays
     setProfEditing(false);
   }
   $('#profEdit').addEventListener('click', () => {
@@ -1334,6 +1289,8 @@
     fillProfile();
     $('#profEdit').focus();
   });
+  // Changement de pays : fuseau déterminé automatiquement (unique, ou ville à choisir si le pays en a plusieurs)
+  $('#profCountry').addEventListener('change', () => renderTzOptions($('#profCountry').value, $('#profTz').value));
   ['#profName', '#profTz', '#profCountry'].forEach(sel => ['input', 'change'].forEach(ev => $(sel).addEventListener(ev, () => {
     if (profNote && !profNote.ok) profMsg('');
     syncProfSave();
@@ -1349,6 +1306,7 @@
       const patch = {};
       if (name !== me().name) patch.name = name;
       if (!EnviAuth.DEMO && tz !== me().timezone) patch.timezone = tz; // fuseau enregistré dans le profil (serveur)
+      if (!EnviAuth.DEMO && country !== me().country) patch.country = country; // pays de résidence (serveur)
       const tzChanged = 'timezone' in patch;
       if (Object.keys(patch).length) {
         let r;
@@ -1357,8 +1315,6 @@
         renderUser();
       }
       if (tzChanged) setTimeout(rerenderAll, 0); // toutes les dates passent au nouveau fuseau
-      try { localStorage.setItem(PROF_KEY, JSON.stringify({ name, tz, country, savedAt: new Date().toISOString() })); }
-      catch { return profMsg('set.prof.storageErr'); }
       profMsg('');
       setProfEditing(false);
       fillProfile();
@@ -1473,14 +1429,16 @@
   /* Mode API : les historiques arrivent du serveur après le premier affichage */
   if (D.onSeries) D.onSeries(() => {
     buildMain(); renderKPIs(); renderRecent();
-    if (isActive('realtime')) rebuildRT();
+    if (isActive('realtime') && !rtPaused) rebuildRT(); // en pause : le flux affiché reste figé
     if (inited.history) loadHist();
     if (isActive('stats')) renderStats();
   });
   /* Mode API : les textes « simulation » des vues décrivent désormais les données du serveur */
   if (D.CONFIG.USE_API) {
-    [['rt.sub', 'rt.subApi'], ['esp.modeVal', 'esp.modeApi']].forEach(([from, to]) =>
+    [['rt.sub', 'rt.subApi']].forEach(([from, to]) =>
       $$(`[data-i18n="${from}"]`).forEach(el => el.setAttribute('data-i18n', to)));
+    // note « alerte locale / de démonstration » : sans objet avec les alertes du serveur
+    $$('.sim-note').forEach(el => { el.style.display = 'none'; });
     I.apply();
   }
 

@@ -10,13 +10,14 @@ from ..models.token import LOGIN_2FA, RESET_PASSWORD, VERIFY_CODE, VERIFY_EMAIL
 from ..security.ratelimit import (code_by_email, code_cooldown, code_send_by_email, login2fa_cooldown, login2fa_send,
                                   login2fa_try, login_limiter, mail_by_email, mail_by_ip, token_by_ip)
 from ..security.sessions import (clear_pending_login, current_user, ensure_csrf, login_user, logout_user, pending_login,
-                                 renew_pending_login, require_permission, start_pending_login)
+                                 renew_pending_login, require_permission, require_user, start_pending_login)
 from ..services import app_settings, mail, tokens
 from ..services import users as user_service
 from ..services.mail import MailNotConfigured, MailSendError
 from ..utils.errors import ApiError
 from ..utils.timeutil import utcnow
-from ..utils.validation import check_password, clean_email, clean_name, clean_photo, clean_timezone, json_body
+from ..utils.validation import (check_password, clean_country, clean_email, clean_name, clean_photo, clean_timezone,
+                                country_timezones, json_body)
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -326,8 +327,17 @@ def profile():
         u.photo = clean_photo(d["photo"]) if d["photo"] else None
     if "timezone" in d:  # choix explicite dans le profil ; null : revenir au fuseau du navigateur
         u.timezone = clean_timezone(d["timezone"], strict=True) if d["timezone"] else None
+    if "country" in d:  # pays de résidence (ISO 3166-1 alpha-2) ; null : non renseigné
+        u.country = clean_country(d["country"]) if d["country"] else None
     db.session.commit()
     return jsonify(user=u.to_json())
+
+
+@bp.get("/timezones")
+def timezones():
+    """Fuseaux IANA de chaque pays (base tzdata) : { "FR": ["Europe/Paris"], "US": [...], ... }."""
+    require_user()
+    return jsonify(countries=country_timezones())
 
 
 @bp.post("/password")

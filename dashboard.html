@@ -10,7 +10,6 @@
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/dashboard.css">
 <link rel="stylesheet" href="css/env.css">
@@ -109,7 +108,7 @@
       <div class="top-spacer"></div>
 
       <div class="chip conn" id="connChip" title="Connexion Internet de cet appareil (pas l'état des capteurs)" data-i18n-title="top.connTitle"><svg class="ic" style="color:#16a34a"><use href="#i-wifi"/></svg><i class="dot-live"></i><span id="connLabel">Connecté</span></div>
-      <div class="chip clock-chip" title="Heure locale de votre appareil" data-i18n-title="top.clockTitle"><svg class="ic"><use href="#i-calendar"/></svg><div><span id="dateLabel">—</span><b id="timeLabel">--:--:--</b></div></div>
+      <div class="chip clock-chip" title="Heure locale de votre pays de résidence (profil)" data-i18n-title="top.clockTitle"><svg class="ic"><use href="#i-calendar"/></svg><div><span id="dateLabel">—</span><b id="timeLabel">--:--:--</b></div></div>
 
       <button type="button" class="icon-btn" id="themeBtn" aria-label="Changer de thème" data-i18n-aria-label="top.theme"></button>
 
@@ -144,7 +143,6 @@
       <section class="view" id="view-dashboard">
         <div class="view-head">
           <div><h1 id="greeting" data-clock-greeting>Bonjour</h1><p class="muted"><span data-i18n="dash.sub">Voici l'état de votre environnement.</span> <span id="syncLabel"></span></p></div>
-          <div class="dash-clock" title="Africa/Djibouti (UTC+3)"><time data-clock-time datetime="00:00:00">--:--:--</time><span class="dash-clock-zone" data-i18n="clock.zone">Djibouti · UTC+3</span></div>
         </div>
 
         <div class="thr-banner" id="thrBanner" role="status" hidden></div>
@@ -177,7 +175,7 @@
             <div class="card-h"><h3><svg class="ic"><use href="#i-bars"/></svg><span data-i18n="dash.recent">Dernières mesures</span></h3><a href="#history" class="btn btn-ghost btn-sm" data-view="history" data-i18n="common.seeAll">Voir tout</a></div>
             <div class="tbl-wrap">
               <table class="tbl">
-                <thead><tr><th data-i18n="col.datetime">Date et heure</th><th data-i18n="col.tempShort">Temp.</th><th data-i18n="col.hum">Humidité</th><th>AQI</th><th data-i18n="col.status">Statut</th></tr></thead>
+                <thead><tr><th data-i18n="col.datetime">Date et heure</th><th data-i18n="col.tempShort">Temp.</th><th data-i18n="col.hum">Humidité</th><th>AQI</th><th data-i18n="col.press">Pression</th><th data-i18n="col.wind">Vent</th><th data-i18n="col.dir">Direction</th><th data-i18n="col.rain15">Précip. (15 min)</th><th data-i18n="col.status">Statut</th></tr></thead>
                 <tbody id="recentTable"></tbody>
               </table>
             </div>
@@ -192,32 +190,11 @@
           <div class="env-grid" id="envGrid"></div>
         </section>
 
-        <!-- Prévisions environnementales (phase 2) -->
-        <section class="env-section" id="fcSection" aria-labelledby="fcTitle">
-          <div class="env-head fc-head">
-            <div><h2 id="fcTitle" data-i18n="fc.title">Prévisions environnementales</h2><p class="muted" data-i18n="fc.sub">Tendances attendues sur l’horizon choisi.</p></div>
-            <div class="fc-tools">
-              <span class="sim-badge" id="fcSim" data-i18n="env.sim" data-i18n-title="env.simTitle" title="Ces valeurs sont fictives : aucun capteur réel n’est connecté.">Données simulées</span>
-              <label class="fc-lbl" for="fcHorizon" data-i18n="fc.horizon">Horizon</label>
-              <select class="sel" id="fcHorizon">
-                <option value="1h" data-i18n="fc.h.1h">1 heure</option>
-                <option value="6h" data-i18n="fc.h.6h">6 heures</option>
-                <option value="24h" data-i18n="fc.h.24h" selected>24 heures</option>
-                <option value="3j" data-i18n="fc.h.3j">3 jours</option>
-                <option value="7j" data-i18n="fc.h.7j">7 jours</option>
-              </select>
-            </div>
-          </div>
-          <p class="fc-banner" id="fcBanner" role="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="fc.banner">Prévisions simulées : le modèle prédictif n'est pas encore connecté.</span></p>
-          <div class="env-grid fc-grid" id="fcGrid"></div>
-        </section>
-
         <!-- Graphiques interactifs (phase 3) -->
         <section class="env-section" id="chSection" aria-labelledby="chTitle">
           <div class="env-head fc-head">
             <div><h2 id="chTitle" data-i18n="ch.title">Graphiques environnementaux</h2><p class="muted" data-i18n="ch.sub">Survolez ou touchez une courbe pour lire les valeurs et leurs unités.</p></div>
             <div class="fc-tools">
-              <span class="sim-badge" id="chSim" data-i18n="env.sim" data-i18n-title="env.simTitle" title="Ces valeurs sont fictives : aucun capteur réel n’est connecté.">Données simulées</span>
               <div class="seg" role="radiogroup" aria-label="Période des graphiques" data-i18n-aria-label="ch.rangeAria">
                 <label><input type="radio" name="chRange" value="1h"><span data-i18n="ch.r.1h">1 h</span></label>
                 <label><input type="radio" name="chRange" value="6h"><span data-i18n="ch.r.6h">6 h</span></label>
@@ -287,36 +264,6 @@
 
         <div class="grid-3 bottom">
           <article class="card">
-            <div class="card-h"><h3><svg class="ic" style="color:#2563eb"><use href="#i-pin"/></svg><span data-i18n="loc.title">Emplacement</span></h3></div>
-            <div class="loc-toggle">
-              <label for="locSwitch" id="locSwitchLbl" data-i18n="loc.toggle">Localisation</label>
-              <label class="switch"><input type="checkbox" id="locSwitch" role="switch" autocomplete="off" aria-labelledby="locSwitchLbl" aria-describedby="locStatus"><i></i></label>
-            </div>
-            <p class="loc-privacy"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="loc.privacy">Votre position n’est pas enregistrée.</span></p>
-            <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
-            <div class="loc-fix" id="locFix" hidden>
-              <label for="locQuery" data-i18n="loc.fixLabel">Corriger mon lieu</label>
-              <form class="loc-fix-row" id="locFixForm" role="search" novalidate>
-                <input class="inp" id="locQuery" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ex. : Cité Nassib, Balbala" data-i18n-placeholder="loc.fixPh">
-                <button class="btn btn-ghost btn-sm" type="submit" id="locSearchBtn" data-i18n="loc.fixBtn">Rechercher</button>
-              </form>
-              <p class="loc-fix-msg" id="locFixMsg" role="status" aria-live="polite" hidden></p>
-              <ul class="loc-results" id="locResults" hidden></ul>
-            </div>
-            <p class="muted loc-name" id="locName">Campus Balbala, Djibouti</p>
-            <div class="loc-map" id="locMap" role="region" aria-label="Carte de l’emplacement" data-i18n-aria-label="loc.mapAria" hidden></div>
-            <svg class="map" id="locStatic" viewBox="0 0 240 140" role="img" aria-label="Carte stylisée de l'emplacement des capteurs" data-i18n-aria-label="loc.aria">
-              <rect width="240" height="140" fill="#cfe8f7"/>
-              <path d="M0 0H120C110 22 128 40 118 62C108 84 126 100 112 140H0Z" fill="#eef3e6"/>
-              <path d="M120 0C110 22 128 40 118 62C108 84 126 100 112 140" fill="none" stroke="#bcd9ea" stroke-width="5"/>
-              <g stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"><path d="M0 96C30 84 60 90 112 58"/><path d="M34 0C40 44 52 80 62 140"/><path d="M0 40H100"/></g>
-              <g fill="#cfe0c4"><rect x="14" y="52" width="26" height="18" rx="3"/><rect x="70" y="100" width="28" height="20" rx="3"/><rect x="72" y="14" width="24" height="16" rx="3"/></g>
-              <path d="M62 36c0-9 7-15 14-15s14 6 14 15c0 11-14 26-14 26S62 47 62 36z" fill="#ef4444"/><circle cx="76" cy="35" r="5" fill="#fff"/>
-            </svg>
-            <div class="loc-info" id="locInfo" hidden></div>
-          </article>
-
-          <article class="card">
             <div class="card-h"><h3><svg class="ic"><use href="#i-cpu"/></svg><span data-i18n="sensors.miniTitle">État des capteurs</span></h3><a href="#sensors" class="btn btn-ghost btn-sm" data-view="sensors" data-i18n="common.details">Détails</a></div>
             <div class="sensor-mini" id="sensorMini"></div>
           </article>
@@ -367,7 +314,7 @@
         <article class="card">
           <div class="tbl-wrap">
             <table class="tbl">
-              <thead><tr><th data-i18n="col.datetime">Date et heure</th><th data-i18n="col.temp">Température</th><th data-i18n="col.hum">Humidité</th><th>AQI</th><th data-i18n="col.press">Pression</th><th data-i18n="col.status">Statut</th></tr></thead>
+              <thead><tr><th data-i18n="col.datetime">Date et heure</th><th data-i18n="col.temp">Température</th><th data-i18n="col.hum">Humidité</th><th>AQI</th><th data-i18n="col.press">Pression</th><th data-i18n="col.wind">Vent</th><th data-i18n="col.dir">Direction</th><th data-i18n="col.rain">Précipitations</th><th data-i18n="col.status">Statut</th></tr></thead>
               <tbody id="histBody"></tbody>
             </table>
           </div>
@@ -423,15 +370,6 @@
             </table>
           </div>
         </article>
-        <article class="card esp-card">
-          <div class="card-h"><h3><svg class="ic"><use href="#i-link"/></svg><span data-i18n="esp.title">Intégration ESP32 (préparée)</span></h3><span class="pill mid" data-i18n="esp.badge">Non configurée</span></div>
-          <dl class="esp-grid">
-            <div><dt data-i18n="esp.mode">Source des données</dt><dd data-i18n="esp.modeVal">Simulation front-end (CONFIG.USE_API = false)</dd></div>
-            <div><dt data-i18n="esp.endpoint">Point d'accès prévu</dt><dd><code>GET /api/sensors</code> · <code>GET /api/current</code></dd></div>
-            <div><dt data-i18n="esp.comm">Communication matérielle</dt><dd data-i18n="esp.commVal">Aucune — aucune connexion n'est tentée</dd></div>
-            <div><dt data-i18n="esp.next">Prochaine étape</dt><dd data-i18n="esp.nextVal">Serveur Flask + MySQL recevant les mesures des ESP32 (DHT22, MQ-135, BMP280)</dd></div>
-          </dl>
-        </article>
       </section>
 
       <!-- ============ ALERTES ============ -->
@@ -467,11 +405,10 @@
               <div class="fld"><label for="profName" data-i18n="set.prof.name">Nom complet</label><input class="inp" id="profName" type="text" autocomplete="name" aria-describedby="profNameErr" readonly><p class="form-msg err" id="profNameErr" role="alert"></p></div>
               <div class="fld"><label for="profEmail" data-i18n="set.prof.email">Adresse e-mail</label><input class="inp" id="profEmail" type="email" autocomplete="email" readonly></div>
               <div class="fld fld-wide"><label for="profRole" data-i18n="set.prof.role">Rôle</label><input class="inp" id="profRole" type="text" readonly></div>
-              <div class="fld"><label for="profTz" data-i18n="set.prof.tz">Fuseau horaire</label><select class="inp" id="profTz" aria-describedby="profTzErr" disabled></select><p class="form-msg err" id="profTzErr" role="alert"></p></div>
               <div class="fld"><label for="profCountry" data-i18n="set.prof.country">Pays</label><select class="inp" id="profCountry" autocomplete="country" disabled></select></div>
+              <div class="fld"><label for="profTz" data-i18n="set.prof.tz">Fuseau horaire</label><select class="inp" id="profTz" aria-describedby="profTzErr" disabled></select><p class="muted small" id="profTzHint" data-i18n="set.prof.tzHint">Déterminé automatiquement par le pays ; choisissez la ville si le pays a plusieurs fuseaux.</p><p class="form-msg err" id="profTzErr" role="alert"></p></div>
             </div>
             <p class="form-msg" id="profMsg" role="alert"></p>
-            <p class="backend-note"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="set.prof.note">Mode démo : le nom est enregistré uniquement dans ce navigateur. Aucun compte serveur n'est modifié.</span></p>
             <div class="prof-actions">
               <button type="button" class="btn btn-primary" id="profCancel" data-i18n="set.prof.cancel" hidden>Annuler</button>
               <button type="button" class="btn btn-primary" id="profEdit" data-i18n="set.prof.edit">Modifier mes informations</button>
@@ -490,7 +427,6 @@
               <div class="fld"><label for="s-pressMin" data-i18n="set.thr.pressMin">Pression minimale (hPa)</label><input class="inp" id="s-pressMin" type="number" min="300" max="1100" step="1" data-set="pressMin"></div>
               <div class="fld"><label for="s-pressMax" data-i18n="set.thr.pressMax">Pression maximale (hPa)</label><input class="inp" id="s-pressMax" type="number" min="300" max="1100" step="1" data-set="pressMax"></div>
             </div>
-            <p class="muted small" id="thrTip">Astuce : baissez la température maximale à 25 °C pour voir une alerte apparaître tout de suite.</p>
             <p class="backend-note" id="thrRo" hidden><svg class="ic"><use href="#i-lock"/></svg><span data-i18n="set.thr.readOnly">Seuils définis par l'administrateur : consultation uniquement.</span></p>
           </article>
 
@@ -603,7 +539,6 @@
     <div class="fld"><label for="pmName" data-i18n="pm.name">Nom et prénom</label><input class="inp" id="pmName" type="text" autocomplete="name" maxlength="80"></div>
     <div class="fld"><label for="pmEmail" data-i18n="set.prof.email">Adresse e-mail</label><input class="inp" id="pmEmail" type="email" readonly></div>
     <p class="form-msg" id="pmMsg" role="alert"></p>
-    <p class="backend-note"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="pm.note">Mode démo : la photo et le nom sont enregistrés dans ce navigateur. Leur synchronisation entre appareils nécessitera le backend Flask.</span></p>
   </div>
   <div class="modal-f">
     <button type="button" class="btn btn-ghost" data-close data-i18n="common.cancel">Annuler</button>
@@ -648,7 +583,6 @@
 <div id="toastWrap" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="js/i18n.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/auth.js"></script>
@@ -657,7 +591,6 @@
 <script src="js/env-data.js"></script>
 <script src="js/api.js"></script>
 <script src="js/env-cards.js"></script>
-<script src="js/env-forecast.js"></script>
 <script src="js/env-charts.js"></script>
 <script src="js/notify.js"></script>
 <script src="js/pwa.js" defer></script>
