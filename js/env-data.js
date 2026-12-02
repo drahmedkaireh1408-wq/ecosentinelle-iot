@@ -78,7 +78,14 @@ const EnviEnv = (() => {
 
   /** État du capteur : 'online' seulement si une communication récente est confirmée (mode API). */
   function sensorState(key) {
-    const s = snapshot && snapshot.sensors && snapshot.sensors[key];
+    const all = (snapshot && snapshot.sensors) || {};
+    let s = all[key];
+    // grandeur sans capteur enregistré mais mesurée : si un seul module existe, c'est lui qui l'envoie
+    // (même règle que la page Capteurs, js/data.js)
+    if (!s && snapshot && Number.isFinite(snapshot[key])) {
+      const devs = [...new Set(Object.values(all).map(x => x && x.device))];
+      if (devs.length === 1) s = Object.values(all)[0];
+    }
     if (!D.CONFIG.USE_API || !s || !s.lastSeen) return 'offline';
     return Date.now() - s.lastSeen < ONLINE_MAX_AGE ? 'online' : 'offline';
   }
@@ -97,7 +104,8 @@ const EnviEnv = (() => {
   /** Résume une série : min, max, et selon la mesure direction dominante / cumul. */
   function summarize(key, vals, cur) {
     const v = vals.filter(Number.isFinite);
-    if (cur !== undefined && Number.isFinite(cur)) v.push(cur);
+    // pluie : « cur » est le cumul de la dernière heure, déjà inclus dans les intervalles -> jamais ajouté (double comptage)
+    if (key !== 'rain' && cur !== undefined && Number.isFinite(cur)) v.push(cur);
     if (!v.length) return null;
     if (key === 'dir') {
       // Minimum/maximum en degrés n'ont pas de sens (cercle) : on donne le secteur dominant.
@@ -107,7 +115,8 @@ const EnviEnv = (() => {
       return { dominant: top };
     }
     const out = { min: Math.min(...v), max: Math.max(...v) };
-    if (key === 'rain') out.total = +v.slice(0, 24).reduce((s, x) => s + x, 0).toFixed(1);
+    // cumul 24 h = somme de tous les intervalles de la période (l'API renvoie la somme par intervalle de 15 min)
+    if (key === 'rain') out.total = +v.reduce((s, x) => s + x, 0).toFixed(1);
     return out;
   }
 

@@ -69,6 +69,48 @@ def clean_timezone(v, strict=False):
     return None
 
 
+def _tz_table(name):
+    """Lignes utiles d'un fichier .tab de la base IANA (paquet tzdata, sinon /usr/share/zoneinfo)."""
+    text = None
+    try:
+        from importlib.resources import files
+        text = files("tzdata").joinpath("zoneinfo", name).read_text(encoding="utf-8")
+    except (ImportError, FileNotFoundError, ModuleNotFoundError):
+        for base in ("/usr/share/zoneinfo", "/usr/lib/zoneinfo"):
+            try:
+                with open(f"{base}/{name}", encoding="utf-8") as f:
+                    text = f.read()
+                break
+            except OSError:
+                continue
+    if text is None:
+        return []
+    return [line.split("\t") for line in text.splitlines() if line and not line.startswith("#")]
+
+
+@lru_cache(maxsize=1)
+def country_timezones():
+    """{ code ISO 3166-1 alpha-2 : [fuseaux IANA] } d'après zone.tab ; seuls les fuseaux disponibles sont gardés."""
+    zones, out = _timezones(), {}
+    for cols in _tz_table("zone.tab"):
+        if len(cols) >= 3 and cols[2] in zones:
+            out.setdefault(cols[0], []).append(cols[2])
+    return out
+
+
+@lru_cache(maxsize=1)
+def _countries():
+    codes = {cols[0] for cols in _tz_table("iso3166.tab") if cols and len(cols[0]) == 2}
+    return frozenset(codes or country_timezones())
+
+
+def clean_country(v):
+    """Code pays ISO 3166-1 alpha-2 (ex. « DJ ») ; erreur 400 sinon."""
+    if isinstance(v, str) and re.fullmatch(r"[A-Z]{2}", v) and v in _countries():
+        return v
+    raise ApiError("Pays invalide.", field="country")
+
+
 def json_body(request):
     d = request.get_json(silent=True)
     if not isinstance(d, dict):

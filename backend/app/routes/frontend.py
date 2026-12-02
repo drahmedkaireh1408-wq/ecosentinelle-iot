@@ -16,7 +16,7 @@ ALLOWED_DIRS = {"css", "js", "assets"}
 PROTECTED = {
     "/dashboard.html", "/css/dashboard.css", "/css/env.css",
     "/js/dashboard.js", "/js/data.js", "/js/api.js", "/js/env-data.js", "/js/env-cards.js",
-    "/js/env-forecast.js", "/js/env-charts.js", "/js/notify.js",
+    "/js/env-charts.js", "/js/notify.js",
 }
 
 

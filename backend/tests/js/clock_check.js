@@ -17,4 +17,27 @@ assert.strictEqual(C.ZONE, 'Africa/Djibouti');
 // indépendant du fuseau du processus
 process.env.TZ = 'America/Los_Angeles';
 assert.strictEqual(C.time(at(7, 0, 1)), '07:00:01');
+// fuseau du profil (EnviTime.zone(), js/auth.js) : l'horloge et la salutation suivent le pays de résidence
+let zone = 'Europe/Paris';
+global.EnviTime = { zone: () => zone };
+assert.strictEqual(C.zone(), 'Europe/Paris');
+assert.strictEqual(C.time(Date.UTC(2026, 0, 15, 12, 0, 0)), '13:00:00');   // hiver : UTC+1
+assert.strictEqual(C.time(Date.UTC(2026, 6, 15, 12, 0, 0)), '14:00:00');   // été : UTC+2
+assert.strictEqual(C.time(Date.UTC(2026, 2, 29, 0, 59, 59)), '01:59:59');  // juste avant le passage à l'heure d'été
+assert.strictEqual(C.time(Date.UTC(2026, 2, 29, 1, 0, 0)), '03:00:00');    // 29/03/2026 01:00 UTC : 02:00 -> 03:00
+assert.strictEqual(C.time(Date.UTC(2026, 9, 25, 1, 0, 0)), '02:00:00');    // 25/10/2026 : retour à l'heure d'hiver
+assert.strictEqual(C.periodAt(Date.UTC(2026, 6, 15, 4, 0, 0)), 'morning');  // 06:00 à Paris (été)
+zone = 'Asia/Dubai';
+assert.strictEqual(C.time(Date.UTC(2026, 6, 15, 12, 0, 0)), '16:00:00');   // UTC+4, sans heure d'été
+zone = 'Asia/Kolkata';
+assert.strictEqual(C.time(Date.UTC(2026, 6, 15, 12, 0, 0)), '17:30:00');   // UTC+5:30
+assert.strictEqual(C.greeting(Date.UTC(2026, 6, 15, 13, 0, 0)), 'Bonsoir'); // 18:30 en Inde
+zone = 'America/New_York';
+assert.strictEqual(C.time(Date.UTC(2026, 0, 15, 12, 0, 0)), '07:00:00');   // UTC-5 en hiver
+assert.strictEqual(C.time(Date.UTC(2026, 6, 15, 12, 0, 0)), '08:00:00');   // UTC-4 en été
+assert.strictEqual(C.greeting(Date.UTC(2026, 6, 15, 12, 0, 0)), 'Bonjour');
+zone = 'Africa/Djibouti';
+assert.strictEqual(C.greeting(Date.UTC(2026, 6, 15, 12, 0, 0)), 'Bon après-midi'); // 15:00 à Djibouti
+delete global.EnviTime;
+assert.strictEqual(C.zone(), 'Africa/Djibouti');                           // repli sans profil
 console.log('clock ok');

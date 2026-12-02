@@ -91,8 +91,29 @@ def ingest(device, d):
     return m.id, False
 
 
+RAIN_RATE_WINDOW = timedelta(minutes=10)  # fenêtre de calcul de l'intensité de pluie
+
+
+def rain_summary(now=None):
+    """Précipitations RÉELLEMENT enregistrées (colonne measures.rain = mm tombés pendant l'intervalle de la mesure,
+    1 min pour le simulateur). Chaque ligne est comptée une seule fois : un renvoi après coupure (même « mid »)
+    n'a jamais créé de seconde ligne (contrainte uq_measures_device_client).
+    - rain : cumul des 60 dernières minutes (mm), 0.0 si les mesures de l'heure sont toutes sèches ;
+    - rainRate : intensité (mm/h) = cumul des 10 dernières minutes × 6 ;
+    - None (jamais 0 inventé) si aucune mesure de pluie n'a été reçue sur la fenêtre."""
+    now = now or utcnow()
+    rows = db.session.execute(select(Measure.recorded_at, Measure.rain)
+                              .where(Measure.rain.isnot(None), Measure.recorded_at > now - HOUR,
+                                     Measure.recorded_at <= now + MAX_FUTURE)).all()
+    hour = [v for _, v in rows]
+    recent = [v for t, v in rows if t > now - RAIN_RATE_WINDOW]
+    return {"rain": round(sum(hour), 2) if hour else None,
+            "rainRate": round(sum(recent) * (HOUR / RAIN_RATE_WINDOW), 2) if recent else None}
+
+
 def current():
-    """Dernière valeur connue de chaque grandeur, et date de dernière communication de chaque capteur."""
+    """Dernière valeur connue de chaque grandeur, et date de dernière communication de chaque capteur.
+    Précipitations : « rain » = cumul de la dernière heure, « rainInterval » = valeur de la dernière mesure."""
     out = {"t": None, **{m: None for m in METRICS}, "sensors": {}}
     latest = None
     for metric in METRICS:
@@ -102,6 +123,8 @@ def current():
         if row:
             out[metric] = row[1]
             latest = row[0] if latest is None or row[0] > latest else latest
+    out["rainInterval"] = out["rain"]
+    out.update(rain_summary())
     out["t"] = to_ms(latest)
     for s in db.session.execute(select(Sensor)).scalars():
         out["sensors"][s.metric] = {"lastSeen": to_ms(s.device.last_seen), "device": s.device_id, "model": s.model}
@@ -135,6 +158,8 @@ def _acc_points(buckets, step):
                 p[m] = None
             elif m == "dir":
                 p[m] = int(round(math.degrees(math.atan2(a[3], a[2])))) % 360
+            elif m == "rain":  # précipitations : cumul (mm) sur l'intervalle, pas une moyenne
+                p[m] = round(a[1], 2)
             else:
                 p[m] = round(a[1] / a[0], 2)
         out.append(p)
@@ -142,7 +167,8 @@ def _acc_points(buckets, step):
 
 
 def history(range_key):
-    """Moyennes par intervalle (pas fixe selon la période). Aucun intervalle vide n'est comblé.
+    """Moyennes par intervalle (pas fixe selon la période) ; précipitations : somme (mm) sur l'intervalle.
+    Aucun intervalle vide n'est comblé.
     1 h, 6 h, 24 h : mesures brutes. 7 j, 30 j : résumés horaires (table hourly_summaries, conservés après
     l'archivage des mesures) + mesures brutes des heures pas encore résumées."""
     if range_key not in RANGES:

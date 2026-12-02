@@ -103,7 +103,7 @@ const EnviNotify = (() => {
     return evaluate(snap).map(c => create(c, source)).filter(Boolean);
   }
   function checkForecast(fc) {
-    if (!fc) return [];
+    if (!fc || fc.simulated) return [];  // jamais de notification « prévue » à partir de données simulées
     return evaluateForecast(fc).map(c => create(c, 'forecast', { simulated: !!fc.simulated, at: c.at })).filter(Boolean);
   }
 
@@ -143,12 +143,8 @@ const EnviNotify = (() => {
   }
 
   /* ---------- Surveillance ---------- */
-  function watchForecast() {
-    E.forecast(TH.forecastHorizon).then(checkForecast).catch(() => { /* prévisions indisponibles : rien à signaler */ });
-  }
+  // mesures réelles uniquement : aucun modèle de prévision n'est connecté, /api/forecast n'est donc pas interrogé
   E.onUpdate(check);
-  setTimeout(watchForecast, 1500);
-  setInterval(watchForecast, TH.forecastEveryMs);
 
   return {
     THRESHOLDS: TH, TYPES, LEVELS, SOURCES,

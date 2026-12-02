@@ -5,10 +5,11 @@
    - Réponses « Cache-Control: no-store » (tableau de bord et ses scripts, réservés aux sessions) : jamais en cache.
    - Pages publiques : réseau d'abord, copie locale si le réseau est coupé, sinon page « hors ligne »
      qui se recharge seule (reconnexion automatique).
-   - Fichiers statiques publics : copie locale immédiate, mise à jour en arrière-plan.
+   - Scripts et styles publics : réseau d'abord, copie locale si le réseau est coupé.
+   - Autres fichiers statiques publics (images, manifeste) : copie locale immédiate, mise à jour en arrière-plan.
    - Ressources d'autres origines (Chart.js, polices, cartes) : non interceptées.
    ========================================================= */
-const VERSION = 'ecosentinelle-v1';
+const VERSION = 'ecosentinelle-v7'; // v7 : scripts/styles réseau d'abord (traductions toujours à jour)
 const SHELL = ['/index.html', '/css/common.css', '/css/auth.css', '/js/i18n.js', '/js/auth.js', '/js/pwa.js',
   '/assets/logo.svg', '/assets/icons/icon-192.png', '/manifest.webmanifest'];
 
@@ -56,6 +57,14 @@ self.addEventListener('fetch', event => {
           new Response(OFFLINE_HTML, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
       }
     })());
+    return;
+  }
+
+  // scripts et styles (traductions comprises) : réseau d'abord, copie locale seulement hors ligne,
+  // pour qu'une mise à jour soit visible dès le premier chargement (jamais de clés de traduction manquantes)
+  if (/\.(js|css)$/.test(url.pathname)) {
+    event.respondWith(fetch(req).then(res => { store(req, res).catch(() => {}); return res; })
+      .catch(async () => (await caches.match(req)) || Response.error()));
     return;
   }
 

@@ -12,7 +12,9 @@ from app.tasks.scheduler import init_scheduler
 app = create_app()
 # Planificateur (SCHEDULER_ENABLED=true) : seulement quand ce module SERT l'application (python wsgi.py ou gunicorn),
 # jamais pour une commande « flask --app wsgi … » qui importe aussi ce fichier.
-if "gunicorn" in os.path.basename(sys.argv[0]):
+# waitress : « waitress-serve(.exe) » ou « python -m waitress » (argv[0] = …/waitress/__main__.py).
+_launcher = sys.argv[0].replace("\\", "/").lower()
+if "gunicorn" in os.path.basename(_launcher) or "waitress" in _launcher:
     init_scheduler(app)
 
 

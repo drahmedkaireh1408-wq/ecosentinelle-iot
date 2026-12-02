@@ -196,17 +196,31 @@ const EnviData = (() => {
       const rows = await cachedJSON('/api/history?range=' + encodeURIComponent(range), 5000);
       if (Array.isArray(rows)) { cache[range] = rows.filter(p => p && Number.isFinite(Number(p.t))).map(pointOf).sort((a, b) => a.t - b.t); histAt[range] = Date.now(); }
     }
-    if (!live.length) live = cache['24h'].slice(-30);
+    // flux direct complété par l'historique antérieur (la 1re mesure directe arrive souvent avant l'historique) ;
+    // « rain » y est un cumul par tranche de 15 min, alors que /api/current donne le cumul de la dernière heure :
+    // ces points n'ont donc pas de précipitations (pas de mélange de périodes)
+    if (live.length < 30) {
+      const first = live.length ? live[0].t : Infinity;
+      live = [...cache['24h'].filter(p => p.t < first).slice(-(30 - live.length)).map(p => ({ ...p, rain: null })), ...live];
+    }
   }
-  const ICONS = { temp: 'thermo', hum: 'drop', aqi: 'cloud', press: 'gauge' };
+  const ICONS = { temp: 'thermo', hum: 'drop', aqi: 'cloud', press: 'gauge', wind: 'wind', dir: 'compass', rain: 'rain' };
   async function pollSensors() {
     const rows = await cachedJSON('/api/sensors', 2000);
     if (!Array.isArray(rows)) return;
-    // seules les grandeurs affichées par ce tableau de bord (vent, pluie : js/env-cards.js)
+    // grandeurs connues de ce tableau de bord (vent, direction et pluie inclus : page Capteurs)
     const list = rows.filter(r => ICONS[r.metric]).map(r => ({
       id: r.id, name: r.name, model: r.model, metric: r.metric, icon: ICONS[r.metric], key: 'sensor.' + r.metric,
       signal: r.signal, battery: r.battery, status: r.status, lastSeen: num(r.lastSeen)
     }));
+    // Les 7 grandeurs sont toujours affichées. Grandeur sans capteur enregistré (table « sensors ») : carte
+    // « capteur non enregistré » sans modèle inventé ; si un seul module existe, c'est lui qui envoie la mesure.
+    const devices = [...new Set(list.map(s => s.id))], one = devices.length === 1 ? list[0] : null;
+    METRIC_KEYS.filter(m => !list.some(s => s.metric === m)).forEach(m => list.push({
+      id: one ? one.id : '—', name: '', model: '', metric: m, icon: ICONS[m], key: 'sensor.' + m,
+      signal: null, battery: null, status: one ? one.status : 'unavailable', lastSeen: one ? one.lastSeen : null, unregistered: true
+    }));
+    list.sort((a, b) => METRIC_KEYS.indexOf(a.metric) - METRIC_KEYS.indexOf(b.metric)); // ordre des 7 mesures
     sensors.splice(0, sensors.length, ...list); // même tableau : dashboard.js garde sa référence
   }
   /* Alertes du serveur (GET /api/alerts) + état lu / non lu de l'utilisateur (GET /api/notifications).

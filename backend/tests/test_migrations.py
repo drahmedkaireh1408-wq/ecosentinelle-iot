@@ -25,7 +25,8 @@ def _load(name):
 
 def test_migrations_match_models_and_seed_roles(app):
     m1, m2, m3, m4, m5 = _load("0001"), _load("0002"), _load("0003"), _load("0004"), _load("0005")
-    m6, m7, m8 = _load("0006"), _load("0007"), _load("0008")
+    m6, m7, m8, m9 = _load("0006"), _load("0007"), _load("0008"), _load("0009")
+    assert m9.down_revision == m8.revision
     assert m8.down_revision == m7.revision and m7.down_revision == m6.revision
     assert m2.down_revision == m1.revision and m3.down_revision == m2.revision and m4.down_revision == m3.revision
     assert m5.down_revision == m4.revision and m6.down_revision == m5.revision
@@ -53,6 +54,8 @@ def test_migrations_match_models_and_seed_roles(app):
             conn.execute(text("INSERT INTO alerts (type, level, source, title, created_at) VALUES "
                               "('temp', 'warning', 'sensor', 'T', '2026-01-01'), ('sensor', 'info', 'sensor', 'R', '2026-01-02')"))
             m8.upgrade()
+            m9.upgrade()
+        assert conn.execute(text("SELECT country FROM users WHERE id='u1'")).scalar() is None
         rows = conn.execute(text("SELECT level, status, resolved_at, email_state FROM alerts ORDER BY id")).all()
         assert [(r[0], r[1], r[2] is not None, r[3]) for r in rows] == [("warning", "active", False, "skipped"),
                                                                         ("info", "resolved", True, "skipped")]
@@ -72,6 +75,8 @@ def test_migrations_match_models_and_seed_roles(app):
                                         "ON r.id = rp.role_id GROUP BY r.code")).all())
         assert counts == {"admin": 11, "user": 5}
         with Operations.context(ctx):
+            m9.downgrade()
+            assert conn.execute(text("SELECT COUNT(*) FROM users")).scalar() == 1   # aucune ligne supprimée
             m8.downgrade()
             assert conn.execute(text("SELECT COUNT(*) FROM measures")).scalar() == 1   # aucune ligne supprimée
             assert conn.execute(text("SELECT COUNT(*) FROM alerts")).scalar() == 2
