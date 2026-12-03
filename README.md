@@ -1,71 +1,100 @@
-# ÉcoSentinelle IoT – Front-end (Projet 20)
+# ÉcoSentinelle IoT
 
-Application web de surveillance environnementale : température, humidité, qualité de l'air et pression,
-issues de capteurs ESP32 (DHT22, MQ-135). Cette version est **100 % front-end** (HTML, CSS, JavaScript, Chart.js).
-Les mesures sont simulées ; le backend Flask et MySQL viendront ensuite.
+Application web de surveillance environnementale : température, humidité, qualité de l'air (AQI), vent, pluie et pression atmosphérique, affichées en temps réel sur un tableau de bord.
 
-## Lancer le projet
+Projet réalisé dans le cadre de la Licence 3 Informatique à l'Université de Djibouti (Projet 20), encadré par le Dr Moubarek Barre.
 
-Mode démonstration (`DEMO = true` dans `js/auth.js`) : ouvrir `index.html` directement ou avec Live Server.
-Les comptes sont enregistrés dans le navigateur (sel + hash PBKDF2, jamais le mot de passe en clair).
-Compte démo (Administrateur) : `ahmed@envimonitor.dj` / `Admin@2026`. Les autres comptes utilisent une adresse Gmail.
-Avec `DEMO = false`, l'authentification passe par le serveur Flask (dossier `server/`, voir `server/README.md`).
+Site en ligne : https://ecosentinelle.com
 
-Une connexion Internet est nécessaire pour charger Chart.js et la police Inter (CDN).
+## 📌 Description du projet
 
-## Structure
+ÉcoSentinelle IoT collecte des mesures envoyées par des capteurs, les enregistre dans une base de données MySQL et les présente dans une interface web. Les capteurs réels sont des ESP32 ; en attendant, un simulateur Python envoie des mesures de test au serveur.
+
+Le backend Flask gère les comptes, la connexion sécurisée à deux facteurs, les stations et capteurs, les seuils d'alerte et les notifications.
+
+## 🎯 Objectifs
+
+- Surveiller en continu l'environnement à partir de capteurs connectés.
+- Afficher les mesures en temps réel, leur historique et des statistiques.
+- Alerter lorsqu'un seuil est dépassé.
+- Sécuriser l'accès : code de vérification envoyé par e-mail à chaque connexion, vérification de l'adresse, réinitialisation du mot de passe.
+- Offrir à l'administrateur une gestion simple des stations, des capteurs et des utilisateurs.
+
+## 👥 Présentation de l'équipe
+
+| Membre | Rôle |
+|---|---|
+| [Nom à compléter] | [Rôle à compléter] |
+| [Nom à compléter] | [Rôle à compléter] |
+| [Nom à compléter] | [Rôle à compléter] |
+| [Nom à compléter] | [Rôle à compléter] |
+
+## ⚙️ Technologies utilisées
+
+- **Backend** : Python 3, Flask, Flask-SQLAlchemy, Flask-Migrate (Alembic), APScheduler (tâches automatiques), Authlib (connexion Google), Waitress et Gunicorn.
+- **Base de données** : MySQL 8, avec le pilote PyMySQL.
+- **E-mails** : API Resend.
+- **Frontend** : HTML, CSS et JavaScript, sans framework ; graphiques avec Chart.js.
+- **Hébergement** : Railway (application et base de données) et Cloudflare (DNS et HTTPS).
+- **Capteurs** : ESP32 avec DHT22 et MQ-135 (prévus), simulateur Python inclus.
+
+## 🚀 Fonctionnalités
+
+### Côté client (utilisateur)
+
+- Inscription, vérification de l'adresse e-mail et connexion avec un code envoyé par e-mail à chaque connexion.
+- Mot de passe oublié : lien de réinitialisation par e-mail.
+- Tableau de bord avec les 7 capteurs : température, humidité, AQI, vent (vitesse et direction), précipitations et pression.
+- Évolution des mesures, dernières mesures, flux en direct et historique.
+- Notifications et alertes.
+- Profil : nom, pays et fuseau horaire. L'heure s'affiche dans le fuseau de l'utilisateur.
+- Interface en français et en anglais, thème clair ou sombre.
+
+### Côté administrateur
+
+- Gestion des stations : ajout, modification et suppression.
+- Gestion des capteurs de chaque station.
+- Gestion des utilisateurs : modification, suppression, activation et désactivation des comptes.
+- Gestion des rôles et des permissions.
+- Gestion des seuils d'alerte.
+- Traitement des alertes : accusé de réception et résolution.
+
+## 🗂️ Structure du projet
 
 ```
-envimonitor/
-├── index.html          Connexion, inscription, mot de passe oublié
-├── dashboard.html      Application (8 vues)
-├── css/
-│   ├── common.css      Variables, thème clair/sombre, boutons, notifications
-│   ├── auth.css        Page de connexion
-│   └── dashboard.css   Tableau de bord et responsive
-├── js/
-│   ├── i18n.js         Traductions français / anglais
-│   ├── auth.js         Comptes, sessions, logique de la page de connexion
-│   ├── data.js         Mesures simulées, alertes, capteurs, paramètres
-│   └── dashboard.js    Navigation, graphiques, horloge, conseils, etc.
-└── assets/logo.svg     Logo ÉcoSentinelle IoT (feuille + coche)
+ecosentinelle-iot/
+├── backend/          API Flask, modèles, migrations de base de données, tests
+│   ├── app/          routes, modèles, services et sécurité
+│   ├── migrations/   migrations Alembic
+│   └── tests/        tests automatisés
+├── css/              feuilles de style
+├── js/               scripts du site (connexion, tableau de bord, graphiques)
+├── simulateur/       simulateur de capteurs
+├── index.html        page de connexion et d'inscription
+├── dashboard.html    tableau de bord
+├── railway.toml      configuration du déploiement
+└── server/           ancienne version du serveur
 ```
 
-## Fonctionnalités
+## 🔧 Lancer le projet
 
-- Connexion par e-mail, inscription (force du mot de passe), mot de passe oublié, connexion Google / Microsoft / Facebook (simulée)
-- Heure et date réelles de l'appareil, plus 4 horloges mondiales (Djibouti, Paris, New York, Tokyo)
-- 4 cartes de mesures avec mini-courbes, graphique 24 h / 7 j / 30 j, tableau des dernières mesures
-- Mesures en temps réel (flux en direct avec pause), historique avec export CSV, statistiques min / max / moyenne
-- Capteurs, alertes (filtres, lues / non lues), centre de notifications
-- Conseils santé qui s'adaptent aux valeurs (chaleur, air dégradé, air sec) et suivi d'hydratation
-- Rappel « buvez de l'eau » configurable, avec notification du navigateur en option
-- Paramètres : profil, seuils d'alerte, notifications, thème sombre
-- Page Utilisateurs réservée à l'administrateur
-- Responsive : menu latéral coulissant sur mobile et tablette
+1. Copier `backend/.env.example` vers `backend/.env` puis renseigner les valeurs (base de données, clé secrète, e-mails). Le fichier `.env` n'est jamais versionné.
+2. Installer les dépendances : `pip install -r backend/requirements.txt`.
+3. Appliquer les migrations : `cd backend && flask --app wsgi db upgrade`.
+4. Démarrer le serveur : `python wsgi.py`.
 
-## Tester les alertes
+## 🧪 Tests réalisés
 
-Dans **Paramètres**, baissez « Température maximale » à 25 °C : une alerte apparaît à la prochaine mesure (toutes les 4 secondes).
+Les tests automatisés (pytest) couvrent l'inscription et la vérification des comptes, la connexion avec code, la réinitialisation du mot de passe, les droits d'accès par rôle, la réception des mesures, les alertes et tâches automatiques, les migrations de base de données, l'envoi des e-mails et le fuseau horaire côté navigateur.
 
-## Limites de cette version (important)
+Lancer les tests : `cd backend && pytest`
 
-- **Comptes et sessions** : gérés côté serveur (voir `server/README.md`).
-- **Connexion Google / Microsoft / Facebook** : OAuth réel, actif seulement une fois les identifiants développeur renseignés dans `server/.env`.
-- **Mot de passe oublié** : aucun e-mail n'est envoyé. Il faudra un service d'envoi (SMTP) côté Flask.
-- **Mesures** : générées aléatoirement dans `js/data.js`.
+Résultats : [à compléter par l'équipe]
 
-## Brancher le backend Flask (étape suivante)
+## 📄 Licence
 
-Dans `js/data.js`, passer `CONFIG.USE_API` à `true` et fournir ces routes JSON :
+Projet académique réalisé dans le cadre de la Licence 3 Informatique (Université de Djibouti). Aucune licence open source n'est accordée pour le moment : tous droits réservés aux auteurs.
 
-| Route | Rôle | Format attendu |
-|---|---|---|
-| `GET /api/current` | Dernière mesure | `{t, temp, hum, aqi, press}` |
-| `GET /api/history?range=24h\|7j\|30j` | Historique | tableau de `{t, temp, hum, aqi, press}` |
-| `GET /api/alerts` | Alertes | tableau de `{id, type, title, metric, t, read}` |
-| `GET /api/sensors` | Capteurs | tableau de `{id, name, model, metric, signal, battery, status}` |
-| `POST /api/auth/register`, `POST /api/auth/login` | Comptes | mots de passe hachés (bcrypt) + session ou JWT |
-| `POST /api/auth/forgot` | Réinitialisation | envoi d'un lien par e-mail |
+## 🙏 Remerciements
 
-`t` est un horodatage en millisecondes. Côté Flask, ajouter `flask-cors` pendant le développement.
+Nous remercions le Dr Moubarek Barre pour son encadrement, ainsi que l'Université de Djibouti.
