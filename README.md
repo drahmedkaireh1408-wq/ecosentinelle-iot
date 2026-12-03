@@ -89,7 +89,9 @@ Les tests automatisés (pytest) couvrent l'inscription et la vérification des c
 
 Lancer les tests : `cd backend && pytest`
 
-Résultats : [à compléter par l'équipe]
+**Résultats du 3 décembre 2026 : 237 tests réussis, 0 échec** (durée : environ 74 secondes, sous Windows avec pytest 8.4.2).
+
+Pytest affiche 3 avertissements (`LegacyAPIWarning`) dans `tests/test_rbac.py`. Ils signalent l'utilisation de `Query.get()`, une méthode ancienne de SQLAlchemy 2.0. Ils ne font échouer aucun test et seront remplacés par `Session.get()` lors d'une prochaine mise à jour.
 
 ## 📄 Licence
 
