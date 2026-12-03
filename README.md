@@ -24,10 +24,10 @@ Le backend Flask gère les comptes, la connexion sécurisée à deux facteurs, l
 
 | Membre | Rôle |
 |---|---|
-| [Nom à compléter] | [Rôle à compléter] |
-| [Nom à compléter] | [Rôle à compléter] |
-| [Nom à compléter] | [Rôle à compléter] |
-| [Nom à compléter] | [Rôle à compléter] |
+| Ahmed Kaireh Mohamed | Chef de projet et développeur technique |
+| Aboubaker Hamoud Mahamoud | Responsable qualité |
+| Aicha Osman Abdoulkader | Responsable gestion des risques |
+| Ayan Ali Mahamoud | Analyse métier et responsable du matériel |
 
 ## ⚙️ Technologies utilisées
 
