@@ -24,8 +24,8 @@ const EnviUI = (() => {
 const EnviAuth = (() => {
   const DEMO = false; // false : comptes et sessions gérés par le backend Flask + MySQL (dossier backend/)
   const UK = 'ecosentinelle_users', SKEY = 'ecosentinelle_session';
-  /* Compte de démonstration toujours disponible (recréé au chargement s'il a été supprimé). */
-  const DEMO_ACCOUNT = { name: 'Ahmed Kaireh Mohamed', email: 'ahmed@envimonitor.dj', password: 'Admin@2026', role: 'Administrateur' };
+  /* Compte de démonstration local (mode DEMO uniquement). Aucun mot de passe n'est stocké dans le code public. */
+  const DEMO_ACCOUNT = { name: 'Ahmed Kaireh Mohamed', email: 'ahmed@envimonitor.dj', role: 'Administrateur' };
   const T = (k, v) => (typeof EnviI18n !== 'undefined' ? EnviI18n.t(k, v) : k); // messages traduits (js/i18n.js)
   const fail = (key, field) => ({ ok: false, key, field, error: T(key) });
 
