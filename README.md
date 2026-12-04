@@ -64,6 +64,7 @@ Le backend Flask gère les comptes, la connexion sécurisée à deux facteurs, l
 
 - **Encadrant / sponsor** : Dr Moubarek Barre Hassan
 - **Établissement** : Université de Djibouti, Licence 3 Informatique (Projet 20)
+- **Période** : 19 septembre – 29 novembre 2026 (10 semaines)
 
 ## 💻 Technologies utilisées
 
@@ -103,10 +104,58 @@ Le backend Flask gère les comptes, la connexion sécurisée à deux facteurs, l
 
 ## 📸 Aperçu de la plateforme
 
-| Page | Fichier | Contenu |
-|---|---|---|
-| Connexion et inscription | `index.html` | Formulaire de connexion, code de vérification par e-mail, création de compte |
-| Tableau de bord | `dashboard.html` | Vue d'ensemble, temps réel, historique, statistiques, capteurs, alertes, utilisateurs et paramètres |
+Captures de la plateforme en fonctionnement, prises le 4 décembre 2026 sur le tableau de bord (`dashboard.html`).
+
+<table align="center">
+  <tr>
+    <th>Tableau de bord</th>
+    <th>Évolution des mesures (24 heures)</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/captures/01-tableau-de-bord.jpg" alt="Tableau de bord" width="460"></td>
+    <td align="center"><img src="assets/captures/02-evolution-24-heures.jpg" alt="Évolution des mesures sur 24 heures" width="460"></td>
+  </tr>
+  <tr>
+    <th>État des capteurs et alertes récentes</th>
+    <th>Détail des capteurs</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/captures/03-etat-capteurs-alertes.jpg" alt="État des capteurs et alertes récentes" width="460"></td>
+    <td align="center"><img src="assets/captures/04-details-capteurs.jpg" alt="Détail des capteurs" width="460"></td>
+  </tr>
+  <tr>
+    <th>Mesures en temps réel</th>
+    <th>Flux en direct</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/captures/05-mesures-temps-reel.jpg" alt="Mesures en temps réel" width="460"></td>
+    <td align="center"><img src="assets/captures/06-flux-en-direct.jpg" alt="Flux en direct" width="460"></td>
+  </tr>
+  <tr>
+    <th>Historique des mesures</th>
+    <th>Statistiques</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/captures/07-historique.jpg" alt="Historique des mesures" width="460"></td>
+    <td align="center"><img src="assets/captures/08-statistiques.jpg" alt="Statistiques" width="460"></td>
+  </tr>
+  <tr>
+    <th>Alertes</th>
+    <th>Moyennes par jour (7 derniers jours)</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/captures/09-alertes.jpg" alt="Alertes" width="460"></td>
+    <td align="center"><img src="assets/captures/10-moyennes-par-jour.jpg" alt="Moyennes par jour sur 7 jours" width="460"></td>
+  </tr>
+  <tr>
+    <th>Paramètres de l'application</th>
+    <th>Préférences d'affichage et session</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/captures/11-parametres-application.jpg" alt="Paramètres de l'application" width="460"></td>
+    <td align="center"><img src="assets/captures/12-preferences-affichage.jpg" alt="Préférences d'affichage et session" width="460"></td>
+  </tr>
+</table>
 
 ## 📁 Structure du projet
 
@@ -118,7 +167,7 @@ ecosentinelle-iot/
 │   ├── tests/          tests automatisés (pytest)
 │   ├── wsgi.py         point d'entrée du serveur
 │   └── requirements.txt
-├── assets/             logo et icônes
+├── assets/             logo, icônes et captures d'écran
 ├── css/                feuilles de style
 ├── js/                 scripts du site (connexion, tableau de bord, graphiques)
 ├── simulateur/         simulateur de capteurs
