@@ -1,10 +1,39 @@
-# ÉcoSentinelle IoT
+<p align="center">
+  <img src="assets/ecosentinelle-logo.svg" alt="Logo ÉcoSentinelle IoT" width="140">
+</p>
 
-Application web de surveillance environnementale : température, humidité, qualité de l'air (AQI), vent, pluie et pression atmosphérique, affichées en temps réel sur un tableau de bord.
+<h1 align="center">ÉcoSentinelle IoT</h1>
 
-Projet réalisé dans le cadre de la Licence 3 Informatique à l'Université de Djibouti (Projet 20), encadré par le Dr Moubarek Barre.
+<p align="center"><b>Surveiller l'environnement en temps réel : température, humidité, qualité de l'air, vent, pluie et pression, dans une seule application web sécurisée.</b></p>
 
-Site en ligne : https://ecosentinelle.com
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python 3">
+  <img src="https://img.shields.io/badge/Flask-3.x-000000?logo=flask&logoColor=white" alt="Flask 3">
+  <img src="https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white" alt="MySQL 8">
+  <img src="https://img.shields.io/badge/Licence-acad%C3%A9mique-lightgrey" alt="Licence académique">
+</p>
+
+<p align="center"><i>Projet de Licence 3 Informatique à l'Université de Djibouti (Projet 20), encadré par le Dr Moubarek Barre Hassan.</i></p>
+
+<p align="center">Site en ligne : <a href="https://ecosentinelle.com">ecosentinelle.com</a></p>
+
+---
+
+## 📋 Sommaire
+
+1. [Description du projet](#-description-du-projet)
+2. [Objectifs](#-objectifs)
+3. [Présentation de l'équipe](#-présentation-de-léquipe)
+4. [Technologies utilisées](#-technologies-utilisées)
+5. [Fonctionnalités](#-fonctionnalités)
+6. [Aperçu de la plateforme](#-aperçu-de-la-plateforme)
+7. [Structure du projet](#-structure-du-projet)
+8. [Installation](#-installation)
+9. [Tests réalisés](#-tests-réalisés)
+10. [Licence](#-licence)
+11. [Remerciements](#-remerciements)
+
+---
 
 ## 📌 Description du projet
 
@@ -14,6 +43,10 @@ Le backend Flask gère les comptes, la connexion sécurisée à deux facteurs, l
 
 ## 🎯 Objectifs
 
+**Objectif général** : concevoir et développer une plateforme web qui surveille l'environnement en continu, affiche les mesures et alerte lorsqu'un seuil est dépassé, tout en sécurisant l'accès.
+
+**Objectifs spécifiques** :
+
 - Surveiller en continu l'environnement à partir de capteurs connectés.
 - Afficher les mesures en temps réel, leur historique et des statistiques.
 - Alerter lorsqu'un seuil est dépassé.
@@ -22,35 +55,44 @@ Le backend Flask gère les comptes, la connexion sécurisée à deux facteurs, l
 
 ## 👥 Présentation de l'équipe
 
-| Membre | Rôle |
+| Membre | Rôle dans le projet |
 |---|---|
 | Ahmed Kaireh Mohamed | Chef de projet et développeur technique |
 | Aboubaker Hamoud Mahamoud | Responsable qualité |
 | Aicha Osman Abdoulkader | Responsable gestion des risques |
 | Ayan Ali Mahamoud | Analyse métier et responsable du matériel |
 
-## ⚙️ Technologies utilisées
+- **Encadrant / sponsor** : Dr Moubarek Barre Hassan
+- **Établissement** : Université de Djibouti, Licence 3 Informatique (Projet 20)
 
-- **Backend** : Python 3, Flask, Flask-SQLAlchemy, Flask-Migrate (Alembic), APScheduler (tâches automatiques), Authlib (connexion Google), Waitress et Gunicorn.
-- **Base de données** : MySQL 8, avec le pilote PyMySQL.
-- **E-mails** : API Resend.
-- **Frontend** : HTML, CSS et JavaScript, sans framework ; graphiques avec Chart.js.
-- **Hébergement** : Railway (application et base de données) et Cloudflare (DNS et HTTPS).
-- **Capteurs** : ESP32 avec DHT22 et MQ-135 (prévus), simulateur Python inclus.
+## 💻 Technologies utilisées
+
+| Domaine | Technologie |
+|---|---|
+| Serveur (backend) | Python 3, Flask, Flask-SQLAlchemy, Flask-Migrate (Alembic), APScheduler (tâches automatiques), Authlib (connexion Google, désactivée pour l'instant), Waitress et Gunicorn |
+| Base de données | MySQL 8, avec le pilote PyMySQL |
+| E-mails | API Resend (codes de vérification, réinitialisation du mot de passe) |
+| Interface (frontend) | HTML, CSS et JavaScript sans framework ; graphiques avec Chart.js |
+| Hébergement | Railway (application et base de données), Cloudflare (DNS et HTTPS) |
+| Capteurs | ESP32 avec DHT22 et MQ-135 (prévus) ; simulateur Python inclus |
+| Versionnement | Git et GitHub |
 
 ## 🚀 Fonctionnalités
 
-### Côté client (utilisateur)
+### 🔑 Fonctionnalités communes
 
 - Inscription, vérification de l'adresse e-mail et connexion avec un code envoyé par e-mail à chaque connexion.
 - Mot de passe oublié : lien de réinitialisation par e-mail.
-- Tableau de bord avec les 7 capteurs : température, humidité, AQI, vent (vitesse et direction), précipitations et pression.
-- Évolution des mesures, dernières mesures, flux en direct et historique.
-- Notifications et alertes.
 - Profil : nom, pays et fuseau horaire. L'heure s'affiche dans le fuseau de l'utilisateur.
 - Interface en français et en anglais, thème clair ou sombre.
 
-### Côté administrateur
+### 👤 Côté utilisateur
+
+- Tableau de bord avec les 7 capteurs : température, humidité, AQI, vent (vitesse et direction), précipitations et pression.
+- Évolution des mesures, dernières mesures, flux en direct et historique.
+- Notifications et alertes.
+
+### 🔐 Côté administrateur
 
 - Gestion des stations : ajout, modification et suppression.
 - Gestion des capteurs de chaque station.
@@ -59,35 +101,96 @@ Le backend Flask gère les comptes, la connexion sécurisée à deux facteurs, l
 - Gestion des seuils d'alerte.
 - Traitement des alertes : accusé de réception et résolution.
 
-## 🗂️ Structure du projet
+## 📸 Aperçu de la plateforme
+
+| Page | Fichier | Contenu |
+|---|---|---|
+| Connexion et inscription | `index.html` | Formulaire de connexion, code de vérification par e-mail, création de compte |
+| Tableau de bord | `dashboard.html` | Vue d'ensemble, temps réel, historique, statistiques, capteurs, alertes, utilisateurs et paramètres |
+
+## 📁 Structure du projet
 
 ```
 ecosentinelle-iot/
-├── backend/          API Flask, modèles, migrations de base de données, tests
-│   ├── app/          routes, modèles, services et sécurité
-│   ├── migrations/   migrations Alembic
-│   └── tests/        tests automatisés
-├── css/              feuilles de style
-├── js/               scripts du site (connexion, tableau de bord, graphiques)
-├── simulateur/       simulateur de capteurs
-├── index.html        page de connexion et d'inscription
-├── dashboard.html    tableau de bord
-├── railway.toml      configuration du déploiement
-└── server/           ancienne version du serveur
+├── backend/            API Flask, base de données, tests
+│   ├── app/            routes, modèles, services, sécurité et tâches
+│   ├── migrations/     migrations Alembic (0001 à 0009)
+│   ├── tests/          tests automatisés (pytest)
+│   ├── wsgi.py         point d'entrée du serveur
+│   └── requirements.txt
+├── assets/             logo et icônes
+├── css/                feuilles de style
+├── js/                 scripts du site (connexion, tableau de bord, graphiques)
+├── simulateur/         simulateur de capteurs
+├── server/             ancienne version du serveur (Flask + SQLite), conservée
+├── index.html          page de connexion et d'inscription
+├── dashboard.html      tableau de bord
+├── railway.toml        configuration du déploiement
+└── sw.js               service worker (application installable)
 ```
 
-## 🔧 Lancer le projet
+## 🔧 Installation
 
-1. Copier `backend/.env.example` vers `backend/.env` puis renseigner les valeurs (base de données, clé secrète, e-mails). Le fichier `.env` n'est jamais versionné.
-2. Installer les dépendances : `pip install -r backend/requirements.txt`.
-3. Appliquer les migrations : `cd backend && flask --app wsgi db upgrade`.
-4. Démarrer le serveur : `python wsgi.py`.
+**Prérequis** : Python 3, MySQL 8 (ou WampServer en local) et un navigateur récent.
+
+1. **Récupérer le projet**
+
+   ```bash
+   git clone https://github.com/drahmedkaireh1408-wq/ecosentinelle-iot.git
+   cd ecosentinelle-iot/backend
+   ```
+
+2. **Créer l'environnement virtuel et installer les dépendances**
+
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate          # Windows
+   source .venv/bin/activate       # Linux / macOS
+   pip install -r requirements-dev.txt
+   ```
+
+3. **Configurer** : copier `.env.example` vers `.env` (sous Windows : `copy .env.example .env`), puis renseigner au minimum les variables MySQL (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`). Le fichier `.env` n'est jamais versionné.
+
+4. **Créer la base et appliquer les migrations** : créer une base MySQL vide (par exemple `ecosentinelle_iot`, en utf8mb4), puis lancer :
+
+   ```bash
+   flask --app wsgi db upgrade
+   ```
+
+5. **Créer un compte administrateur** : le dépôt ne contient aucun mot de passe. Pour tester l'application, créez votre propre compte :
+
+   ```bash
+   flask --app wsgi admin create --email vous@exemple.com --name "Votre Nom"
+   ```
+
+   Le mot de passe est demandé à la saisie : 12 caractères minimum, avec des majuscules, des minuscules et des chiffres.
+
+6. **Lancer le serveur** :
+
+   ```bash
+   python wsgi.py
+   ```
+
+   Puis ouvrir http://127.0.0.1:5000 (le port se modifie avec `PORT` dans `.env`).
 
 ## 🧪 Tests réalisés
 
-Les tests automatisés (pytest) couvrent l'inscription et la vérification des comptes, la connexion avec code, la réinitialisation du mot de passe, les droits d'accès par rôle, la réception des mesures, les alertes et tâches automatiques, les migrations de base de données, l'envoi des e-mails et le fuseau horaire côté navigateur.
+Les tests automatisés (pytest) s'exécutent sur une base SQLite en mémoire, sans connexion à MySQL.
 
-Lancer les tests : `cd backend && pytest`
+| Domaine | Fichiers de test | Ce qui est vérifié |
+|---|---|---|
+| Inscription et vérification | `test_auth.py`, `test_verification_code.py` | Création de compte, vérification de l'adresse e-mail, code de vérification |
+| Connexion | `test_login_2fa.py` | Connexion avec le code envoyé par e-mail |
+| Mot de passe oublié | `test_recovery.py` | Réinitialisation du mot de passe |
+| Droits d'accès | `test_rbac.py`, `test_roles.py` | Accès selon le rôle, gestion des rôles et des permissions |
+| Utilisateurs | `test_users.py` | Gestion des comptes par l'administrateur |
+| Mesures | `test_measures.py` | Réception des mesures envoyées par les capteurs |
+| Alertes et tâches | `test_alerts_tasks.py` | Alertes et tâches automatiques |
+| Base de données | `test_migrations.py` | Migrations Alembic |
+| E-mails | `test_mail_resend.py` | Envoi des e-mails |
+| Fuseau horaire | `test_datetime.py`, `test_clock_js.py` | Dates côté serveur et affichage côté navigateur |
+
+Lancer les tests : `cd backend && python -m pytest`
 
 **Résultats du 3 décembre 2026 : 237 tests réussis, 0 échec** (durée : environ 74 secondes, sous Windows avec pytest 8.4.2).
 
@@ -99,4 +202,6 @@ Projet académique réalisé dans le cadre de la Licence 3 Informatique (Univers
 
 ## 🙏 Remerciements
 
-Nous remercions le Dr Moubarek Barre pour son encadrement, ainsi que l'Université de Djibouti.
+- Dr Moubarek Barre Hassan, sponsor et encadrant, pour ses conseils et son suivi tout au long du projet.
+- L'Université de Djibouti, pour la formation et le cadre du projet.
+- Les membres de l'équipe, pour leur engagement pendant le projet.
