@@ -2,7 +2,7 @@
   <img src="assets/ecosentinelle-logo.svg" alt="Logo ÉcoSentinelle IoT" width="140">
 </p>
 
-<h1 align="center">ÉcoSentinelle IoT</h1>
+<h1 align="center">ÉcoSentinelle IoT — Plateforme de surveillance environnementale</h1>
 
 <p align="center"><b>Surveiller l'environnement en temps réel : température, humidité, qualité de l'air, vent, pluie et pression, dans une seule application web sécurisée.</b></p>
 
@@ -86,7 +86,7 @@ Le backend Flask gère les comptes, la connexion sécurisée à deux facteurs, l
 - Profil : nom, pays et fuseau horaire. L'heure s'affiche dans le fuseau de l'utilisateur.
 - Interface en français et en anglais, thème clair ou sombre.
 
-### 👤 Côté utilisateur
+### 👤 Côté utilisateur (espace utilisateurs)
 
 - Tableau de bord avec les 7 capteurs : température, humidité, AQI, vent (vitesse et direction), précipitations et pression.
 - Évolution des mesures, dernières mesures, flux en direct et historique.
@@ -177,18 +177,18 @@ ecosentinelle-iot/
 
 Les tests automatisés (pytest) s'exécutent sur une base SQLite en mémoire, sans connexion à MySQL.
 
-| Domaine | Fichiers de test | Ce qui est vérifié |
-|---|---|---|
-| Inscription et vérification | `test_auth.py`, `test_verification_code.py` | Création de compte, vérification de l'adresse e-mail, code de vérification |
-| Connexion | `test_login_2fa.py` | Connexion avec le code envoyé par e-mail |
-| Mot de passe oublié | `test_recovery.py` | Réinitialisation du mot de passe |
-| Droits d'accès | `test_rbac.py`, `test_roles.py` | Accès selon le rôle, gestion des rôles et des permissions |
-| Utilisateurs | `test_users.py` | Gestion des comptes par l'administrateur |
-| Mesures | `test_measures.py` | Réception des mesures envoyées par les capteurs |
-| Alertes et tâches | `test_alerts_tasks.py` | Alertes et tâches automatiques |
-| Base de données | `test_migrations.py` | Migrations Alembic |
-| E-mails | `test_mail_resend.py` | Envoi des e-mails |
-| Fuseau horaire | `test_datetime.py`, `test_clock_js.py` | Dates côté serveur et affichage côté navigateur |
+| Domaine | Scénario vérifié | Fichier de test | Résultat |
+|---|---|---|---|
+| Inscription et vérification | Création de compte, vérification de l'adresse e-mail, code de vérification | `test_auth.py`, `test_verification_code.py` | Réussi |
+| Connexion | Connexion avec le code envoyé par e-mail | `test_login_2fa.py` | Réussi |
+| Mot de passe oublié | Réinitialisation du mot de passe | `test_recovery.py` | Réussi |
+| Droits d'accès | Accès selon le rôle, gestion des rôles et des permissions | `test_rbac.py`, `test_roles.py` | Réussi |
+| Utilisateurs | Gestion des comptes par l'administrateur | `test_users.py` | Réussi |
+| Mesures | Réception des mesures envoyées par les capteurs | `test_measures.py` | Réussi |
+| Alertes et tâches | Alertes et tâches automatiques | `test_alerts_tasks.py` | Réussi |
+| Base de données | Migrations Alembic | `test_migrations.py` | Réussi |
+| E-mails | Envoi des e-mails | `test_mail_resend.py` | Réussi |
+| Fuseau horaire | Dates côté serveur et affichage côté navigateur | `test_datetime.py`, `test_clock_js.py` | Réussi |
 
 Lancer les tests : `cd backend && python -m pytest`
 
